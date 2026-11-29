@@ -25,7 +25,8 @@ class TokenService extends AuthenticateService
         try {
             $userId = $this->getUserId($jwt);
         } catch (Exception $exception) {
-            throw $this->explainSignatureFailure($exception, $jwt);
+            $explained = $this->explainSignatureFailure($exception, $jwt);
+            throw $explained;
         }
         $this->validateJwtRevoked($userId, $jwt);
     }

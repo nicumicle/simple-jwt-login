@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const env = (name, fallback) => process.env[name] || fallback;
 
-// Defaults match docker/docker-compose.yaml. CI overrides them (see .github/workflows/cross_site_tests.yml).
+// Defaults match docker/docker-compose.yaml. CI overrides them (see .github/workflows/_cross_site_tests.yml).
 export const config = {
   // Command prefix that runs WP-CLI on the WordPress site.
   wpExec: env('WP_EXEC', 'docker exec -i wordpress'),

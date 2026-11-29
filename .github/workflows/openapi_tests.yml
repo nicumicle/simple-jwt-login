@@ -23,6 +23,6 @@ permissions:
 jobs:
   openapi:
     name: OpenAPI Tests
-    uses: ./.github/workflows/feature_tests.yml
+    uses: ./.github/workflows/_feature_tests.yml
     with:
       openapi: true

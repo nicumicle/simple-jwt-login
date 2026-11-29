@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixes
+- `wp jwt validate` now says an expired token signed with a key that was rotated or changed since is expired, instead of only "Signature verification failed". The token is still reported as not valid (exit code 1).
+
 ## 4.3.0 (28 November 2026)
 
 ### New

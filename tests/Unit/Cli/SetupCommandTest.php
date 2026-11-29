@@ -79,20 +79,63 @@ class SetupCommandTest extends TestCase
         ];
     }
 
-    private function makeCommand(array $general): SetupCommand
+    /**
+     * A fresh install has no authorization settings: the save runs the admin-form validation,
+     * which needs the issuer, a TTL and payload claims (iat for key rotation).
+     */
+    #[DataProvider('authorizationDefaultsProvider')]
+    public function testSetupFillsMissingAuthorizationSettings(array $authorization, array $expected): void
+    {
+        $general = ['jwt_algorithm' => 'HS256', 'decryption_source' => '0', 'decryption_key' => 'existing'];
+        $this->makeCommand($general, $authorization)->__invoke([], []);
+
+        $this->assertSame([], WP_CLI::$errors);
+        $saved = $this->saved[0]['authorization'];
+        foreach ($expected as $key => $value) {
+            $this->assertSame($value, $saved[$key], $key);
+        }
+        $this->assertSame('1', $saved['enabled']);
+    }
+
+    public static function authorizationDefaultsProvider(): array
+    {
+        $allClaims = ['iat', 'exp', 'email', 'id', 'site', 'username', 'iss', 'jti'];
+
+        return [
+            'fresh install' => [
+                [],
+                ['iss' => 'https://example.com', 'ttl' => '60', 'jwt_payload' => $allClaims],
+            ],
+            'saved values are kept' => [
+                ['iss' => 'my-app', 'ttl' => '15', 'jwt_payload' => ['id', 'iat']],
+                ['iss' => 'my-app', 'ttl' => '15', 'jwt_payload' => ['id', 'iat']],
+            ],
+            'empty values get the defaults' => [
+                ['iss' => '', 'ttl' => '0', 'jwt_payload' => []],
+                ['iss' => 'https://example.com', 'ttl' => '60', 'jwt_payload' => $allClaims],
+            ],
+        ];
+    }
+
+    private function makeCommand(array $general, array $authorization = []): SetupCommand
     {
         $stored = ['general' => $general];
+        if ($authorization !== []) {
+            $stored['authorization'] = $authorization;
+        }
+        $wordPressData = $this->createStub(Repository::class);
+        $wordPressData->method('getSiteUrl')->willReturn('https://example.com');
         $jwtSettings = $this->createStub(SimpleJWTLoginSettings::class);
         $jwtSettings->method('getStoredSettings')->willReturn($stored);
         $jwtSettings->method('getGeneralSettings')->willReturn((new GeneralSettings())->withSettings($stored));
         $jwtSettings->method('getLoginSettings')->willReturn((new LoginSettings())->withSettings(['login' => ['login_by_parameter' => 'email']]));
-        $jwtSettings->method('getAuthenticationSettings')->willReturn((new AuthenticationSettings())->withSettings([]));
+        $jwtSettings->method('getAuthenticationSettings')->willReturn(
+            (new AuthenticationSettings())->withWordPressData($wordPressData)->withSettings($stored)
+        );
         $jwtSettings->method('saveSettingsArray')->willReturnCallback(function (array $settings) {
             $this->saved[] = $settings;
             return [];
         });
-        $wordPressData = $this->createStub(Repository::class);
-        $wordPressData->method('getSiteUrl')->willReturn('https://example.com');
 
         return new class ($jwtSettings, $wordPressData) extends SetupCommand {
             /** @var mixed */

@@ -3,6 +3,7 @@
 namespace SimpleJWTLogin\Cli;
 
 use Exception;
+use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\PasswordChangeCutoff;
 use SimpleJWTLogin\Services\AuthenticateService;
@@ -21,7 +22,48 @@ class TokenService extends AuthenticateService
      */
     public function validateToken($jwt)
     {
-        $this->validateJwtRevoked($this->getUserId($jwt), $jwt);
+        try {
+            $userId = $this->getUserId($jwt);
+        } catch (Exception $exception) {
+            throw $this->explainSignatureFailure($exception, $jwt);
+        }
+        $this->validateJwtRevoked($userId, $jwt);
+    }
+
+    /**
+     * The signature is checked before the expiry, so an expired token signed with a key that was
+     * rotated or changed since (rotation rules are removed once their tokens expired) would only
+     * say "Signature verification failed". Say it is expired too. Still not valid: the exit code
+     * and the error code stay the same.
+     *
+     * @param Exception $exception
+     * @param string    $jwt
+     * @return Exception
+     */
+    protected function explainSignatureFailure(Exception $exception, $jwt)
+    {
+        $payload = $this->getPayloadFromJWT($jwt);
+        $isSignatureFailure = $exception->getCode() === ErrorCodes::ERR_SIGNATURE_VERIFICATION_FAILED;
+        if (!$isSignatureFailure || !is_array($payload) || !isset($payload['exp']) || !is_numeric($payload['exp'])) {
+            return $exception;
+        }
+        $expiresAt = (int) $payload['exp'];
+        if (time() - self::JWT_LEEWAY < $expiresAt) {
+            return $exception;
+        }
+
+        return new Exception(
+            esc_html(sprintf(
+                // translators: %s: date and time (UTC) the token expired
+                __(
+                    'Expired token (expired %s UTC). Its signature does not match the current signing key either: it was probably signed with a key that has been rotated or changed since.',
+                    'simple-jwt-login'
+                ),
+                gmdate('Y-m-d H:i:s', $expiresAt)
+            )),
+            $exception->getCode(),
+            $exception
+        );
     }
 
     /**

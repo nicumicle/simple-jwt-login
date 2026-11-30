@@ -101,6 +101,16 @@ class ToolCommandsTest extends TestCase
         $this->assertStringNotContainsString('JWT-editor', (string) json_encode(RecordingAuditLog::$records));
     }
 
+    public function testCallMasksTheRouteQueryInTheAuditLogOnly(): void
+    {
+        $command = $this->makeCallCommand(['response' => ['code' => 200], 'body' => '{}']);
+
+        $command->__invoke(['GET', '/wp/v2/users/me?JWT=route-token&x'], ['token' => 'T', 'base-url' => 'http://localhost/wp-json']);
+
+        $this->assertSame('http://localhost/wp-json/wp/v2/users/me?JWT=route-token&x', $command->sent[0][0]);
+        $this->assertSame(['/wp/v2/users/me?JWT=********&x'], array_column(array_column(RecordingAuditLog::$records, 'details'), 'route'));
+    }
+
     public function testCallExitsWithOneOnAnError(): void
     {
         $command = $this->makeCallCommand(['response' => ['code' => 401], 'body' => 'nope']);

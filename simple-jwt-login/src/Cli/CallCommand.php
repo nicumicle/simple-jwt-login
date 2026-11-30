@@ -3,6 +3,8 @@
 namespace SimpleJWTLogin\Cli;
 
 use Exception;
+use SimpleJWTLogin\Modules\Abilities\AbilitySettingsPolicy;
+use SimpleJWTLogin\Modules\Abilities\SettingsRedactor;
 
 /**
  * Call a REST endpoint over HTTP, as a user.
@@ -65,7 +67,7 @@ class CallCommand extends AbstractCommand
             $request = $this->buildRequest($args, $assocArgs);
             $response = $this->audited('call', function () use ($request, $assocArgs) {
                 return $this->sendRequest($request['url'], $this->withToken($request['args'], $assocArgs));
-            }, array('method' => $request['args']['method'], 'route' => $request['route'], 'as' => isset($assocArgs['as']) ? $assocArgs['as'] : ''));
+            }, array('method' => $request['args']['method'], 'route' => (new SettingsRedactor(new AbilitySettingsPolicy()))->maskUrlQuery($request['route']),'as' => isset($assocArgs['as']) ? $assocArgs['as'] : ''));
         } catch (Exception $exception) {
             \WP_CLI::error($exception->getMessage());
             return;

@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\Cli\WebhookCommand;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
+use Exception;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use WP_CLI;
 
@@ -43,6 +44,15 @@ class WebhookCommandTest extends TestCase
         ];
     }
 
+    public function testAddKeepsTheUrlUserInformationOutOfTheAuditLog(): void
+    {
+        $this->makeCommand(null)->add(['https://user:hook-password@hooks.example/hook'], ['events' => 'login']);
+
+        $this->assertSame(['not stored'], WP_CLI::$errors);
+        $this->assertSame(['https://hooks.example/hook'], array_column(array_column(RecordingAuditLog::$records, 'details'), 'url'));
+        $this->assertStringNotContainsString('hook-password', (string) json_encode(RecordingAuditLog::$records));
+    }
+
     public function testUnknownIndex(): void
     {
         $this->makeCommand(null)->test(['3'], []);
@@ -57,6 +67,8 @@ class WebhookCommandTest extends TestCase
     private function makeCommand($response): WebhookCommand
     {
         $jwtSettings = $this->createStub(SimpleJWTLoginSettings::class);
+        // add fails here, and a failure is audited with the same details.
+        $jwtSettings->method('getWordPressData')->willThrowException(new Exception('not stored'));
         $jwtSettings->method('getWebhooksSettings')->willReturn((new WebhooksSettings())->withSettings(['webhooks' => ['items' => [
             ['url' => 'https://example.com', 'events' => ['login'], 'enabled' => false],
         ]]]));

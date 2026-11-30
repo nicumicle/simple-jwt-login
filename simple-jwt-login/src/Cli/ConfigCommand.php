@@ -542,30 +542,6 @@ class ConfigCommand extends AbstractCommand
     }
 
     /**
-     * Persist the settings array to the database.
-     *
-     * @param array $settings Settings to save.
-     * @return void
-     */
-    protected function saveSettings(array $settings)
-    {
-        $wordPressData = $this->createWordPressData();
-        $existing = $wordPressData->getOptionFromDatabase(SimpleJWTLoginSettings::OPTIONS_KEY);
-
-        if ($existing !== false) {
-            $wordPressData->updateOption(
-                SimpleJWTLoginSettings::OPTIONS_KEY,
-                (string) wp_json_encode($settings)
-            );
-            return;
-        }
-        $wordPressData->addOption(
-            SimpleJWTLoginSettings::OPTIONS_KEY,
-            (string) wp_json_encode($settings)
-        );
-    }
-
-    /**
      * Compute a flat diff between two settings arrays.
      *
      * Each entry has keys: 'key', 'status' ('added'|'changed'|'removed'),
@@ -612,27 +588,6 @@ class ConfigCommand extends AbstractCommand
     protected function performValidation(array $settings)
     {
         $this->createSettings()->validateSettingsArray($settings);
-    }
-
-    /**
-     * Read a file and return its contents, or false on failure.
-     *
-     * @param string $path
-     * @return string|false
-     */
-    protected function readFile($path)
-    {
-        // Prevent directory traversal
-        if (strpos($path, '..') !== false) {
-            return false;
-        }
-
-        $realPath = realpath($path);
-        if ($realPath === false || !is_file($realPath) || !is_readable($realPath)) {
-            return false;
-        }
-
-        return (string) file_get_contents($realPath);
     }
 
     /**

@@ -131,3 +131,26 @@ namespace cli {
         return '';
     }
 }
+
+namespace WP_CLI {
+    /**
+     * Records the line instead of printing the suggestions.
+     */
+    class Completions
+    {
+        /** @var string[] */
+        public static array $lines = [];
+
+        private string $line;
+
+        public function __construct(string $line)
+        {
+            $this->line = $line;
+        }
+
+        public function render(): void
+        {
+            self::$lines[] = $this->line;
+        }
+    }
+}

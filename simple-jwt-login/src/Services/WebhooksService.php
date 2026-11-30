@@ -75,6 +75,33 @@ class WebhooksService
     }
 
     /**
+     * The configured headers, plus Content-Type: application/json when the body is JSON
+     * and no Content-Type header is configured (WordPress would send form-urlencoded).
+     *
+     * @param array        $webhook
+     * @param string|array $body
+     * @return array
+     */
+    protected function buildHeaders($webhook, $body)
+    {
+        $headers = [];
+        $hasContentType = false;
+        if (isset($webhook['headers']) && is_array($webhook['headers'])) {
+            foreach ($webhook['headers'] as $header) {
+                if (!empty($header['key'])) {
+                    $headers[$header['key']] = isset($header['value']) ? $header['value'] : '';
+                    $hasContentType = $hasContentType || strtolower(trim($header['key'])) === 'content-type';
+                }
+            }
+        }
+        if (!$hasContentType && is_string($body) && json_decode($body) !== null) {
+            $headers['Content-Type'] = 'application/json';
+        }
+
+        return $headers;
+    }
+
+    /**
      * Fire the webhooks for an event.
      *
      * On PHP-FPM the work is queued and run on the `shutdown` hook, after the
@@ -172,24 +199,16 @@ class WebhooksService
             ? $webhook['method']
             : WebhooksSettings::DEFAULT_METHOD;
 
-        $headers = [];
-        if (isset($webhook['headers']) && is_array($webhook['headers'])) {
-            foreach ($webhook['headers'] as $header) {
-                if (!empty($header['key'])) {
-                    $headers[$header['key']] = isset($header['value']) ? $header['value'] : '';
-                }
-            }
-        }
-
         $timeout = isset($webhook['timeout']) ? (int)$webhook['timeout'] : WebhooksSettings::DEFAULT_TIMEOUT;
         if ($timeout <= 0 || $timeout > WebhooksSettings::MAX_TIMEOUT) {
             $timeout = WebhooksSettings::MAX_TIMEOUT;
         }
 
+        $body = $this->buildBody($webhook, $event, $payload, $method);
         $response = wp_safe_remote_request($url, [
             'method'   => $method,
-            'body'     => $this->buildBody($webhook, $event, $payload, $method),
-            'headers'  => $headers,
+            'body'     => $body,
+            'headers'  => $this->buildHeaders($webhook, $body),
             'timeout'  => $timeout,
             'blocking' => $blocking,
         ]);

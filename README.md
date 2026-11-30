@@ -223,7 +223,7 @@ wp jwt login --username=admin --password=secret
 | 🗝️ | **API Keys** | Per-client keys with their own permissions and expiry, for servers and scripts |
 | 📜 | **Audit Logs** | A log of every login, registration and authentication event |
 | 📡 | **Webhooks** | Outbound HTTP callbacks on login, registration and authentication events |
-| 💻 | **WP-CLI** | `wp jwt` commands for setup, tokens, API keys, auth codes, settings, diagnostics, logs and webhooks, built in ([details](#computer-wp-cli)) |
+| 💻 | **WP-CLI** | `wp jwt` commands for setup, tokens, API keys, auth codes, JWT Rules, integrations, settings, diagnostics, logs and webhooks, with tab completion, built in ([details](#computer-wp-cli)) |
 | 🔐 | **Social login** | Google, Facebook, GitHub and Auth0 OAuth, plus Google `id_token` authentication |
 | 🔒 | **Two-Factor Authentication** | Works with the [Two Factor](https://wordpress.org/plugins/two-factor/) plugin: users with 2FA exchange an interim JWT and their TOTP, email or backup code for a full JWT |
 | 🛒 | **WooCommerce** | Authenticate the WooCommerce REST API (`/wc/v1`, `/wc/v2`, `/wc/v3`) and Store API (cart and checkout) with a JWT instead of a consumer key and secret |
@@ -269,12 +269,13 @@ Most WordPress JWT plugins lock advanced features behind paid plans. Simple JWT 
 
 ## :computer: WP-CLI
 
-Set up the plugin, issue and revoke JWTs, rotate the signing key, manage API keys, auth codes and settings, read the audit log and troubleshoot from the command line - handy for scripts, CI, deployments and local development. The commands are part of the plugin (on by default, **General > CLI**): no add-on to install.
+Set up the plugin, issue and revoke JWTs, rotate the signing key, manage API keys, auth codes, JWT Rules, webhooks, integrations and settings, call endpoints as a user, read the audit log and troubleshoot from the command line, with tab completion - handy for scripts, CI, deployments and local development. The commands are part of the plugin (on by default, **General > CLI**): no add-on to install.
 
 ```bash
 wp jwt setup                                   # signing key + enable /auth
 TOKEN=$(wp jwt login --username=admin)         # asks for the password
 wp jwt validate "$TOKEN"
+wp jwt call GET /wp/v2/users/me --as=admin     # test an endpoint as a user
 wp jwt log list --status=failure
 ```
 

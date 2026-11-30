@@ -134,6 +134,31 @@ class WebhooksServiceTest extends TestCase
         $service->dispatch(WebhooksSettings::EVENT_LOGIN, ['user_id' => 42, 'user_email' => 'test@example.com']);
     }
 
+    public static function headersProvider(): array
+    {
+        $custom = [['key' => 'X-Token', 'value' => 'abc']];
+
+        return [
+            'JSON body gets a JSON content type' => [$custom, '{"a":1}', ['X-Token' => 'abc', 'Content-Type' => 'application/json']],
+            'configured content type is kept' => [[['key' => 'content-type', 'value' => 'text/plain']], '{"a":1}', ['content-type' => 'text/plain']],
+            'non-JSON template body is left alone' => [$custom, 'id=7&ev=login', ['X-Token' => 'abc']],
+            'GET query fields are left alone' => [[], ['user_id' => 7], []],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('headersProvider')]
+    public function testBuildHeaders(array $configured, $body, array $expected)
+    {
+        $service = new class ($this->makeSettings([])) extends WebhooksService {
+            public function headers($webhook, $body)
+            {
+                return $this->buildHeaders($webhook, $body);
+            }
+        };
+
+        $this->assertSame($expected, $service->headers(['headers' => $configured], $body));
+    }
+
     public static function bodyProvider(): array
     {
         $template = '{"id":"{{user_id}}","ev":"{{event}}"}';

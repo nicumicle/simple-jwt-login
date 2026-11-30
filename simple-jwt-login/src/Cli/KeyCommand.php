@@ -3,11 +3,13 @@
 namespace SimpleJWTLogin\Cli;
 
 use Exception;
+use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\KeyRotation;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
+use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
 
 /**
- * Generate and rotate the JWT signing key.
+ * Show, generate and rotate the JWT signing key.
  */
 class KeyCommand extends AbstractCommand
 {
@@ -53,6 +55,63 @@ class KeyCommand extends AbstractCommand
             return;
         }
         $this->outputKeyValue(array_merge(array('algorithm' => $algorithm), $keys), $format);
+    }
+
+    /**
+     * Show the signing key setup, never the keys: algorithm, where the key is defined, and the old
+     * keys kept by `wp jwt key rotate` with the time their tokens expire.
+     *
+     * ## OPTIONS
+     *
+     * [--format=<format>]
+     * : Output format. Accepts 'text' or 'json'. Default: 'text'.
+     *
+     * ## EXAMPLES
+     *
+     *     wp jwt key status
+     *
+     * @param array $args
+     * @param array $assocArgs
+     * @return void
+     */
+    public function status(array $args, array $assocArgs)
+    {
+        $this->rejectPositionalArgs($args);
+        $format = $this->getFormat($assocArgs);
+        $jwtSettings = $this->createSettings();
+        $general = $jwtSettings->getGeneralSettings();
+        $keys = JwtKeyFactory::getFactory($jwtSettings);
+        $graceSeconds = KeyRotation::graceSeconds($jwtSettings);
+        $rotated = array();
+        foreach ($jwtSettings->getJwtRulesSettings()->getRules() as $rule) {
+            if (!JwtRulesSettings::isKeyRotationRule((array) $rule)) {
+                continue;
+            }
+            $rotatedAt = (int) $rule['condition_value'];
+            $rotated[] = array(
+                'algorithm'  => isset($rule['algorithm']) ? $rule['algorithm'] : '',
+                'rotated_at' => gmdate('Y-m-d H:i:s', $rotatedAt),
+                'kept_until' => gmdate('Y-m-d H:i:s', $rotatedAt + $graceSeconds),
+            );
+        }
+        $status = array(
+            'algorithm'         => $general->getJWTDecryptAlgorithm(),
+            'source'            => $general->getDecryptionSource() === GeneralSettings::DECRYPTION_SOURCE_CODE ? 'wp-config.php' : 'settings',
+            'key_set'           => (string) $keys->getPrivateKey() !== '' && (string) $keys->getPublicKey() !== '',
+            'refresh_token_key' => $jwtSettings->getAuthenticationSettings()->getRefreshTokenKey() !== '' ? 'own' : 'signing key',
+            'rotated_keys'      => count($rotated),
+        );
+        if ($format === self::FORMAT_JSON) {
+            $status['rotated_keys'] = $rotated;
+        }
+        $this->outputKeyValue($status, $format);
+        if ($format === self::FORMAT_TEXT && !empty($rotated)) {
+            \WP_CLI::line('');
+            $this->outputItems($rotated, array(), array('algorithm', 'rotated_at', 'kept_until'));
+        }
+        if (!$status['key_set']) {
+            \WP_CLI::warning(__('No signing key: run wp jwt setup.', 'simple-jwt-login'));
+        }
     }
 
     /**

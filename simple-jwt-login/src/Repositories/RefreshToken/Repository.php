@@ -27,6 +27,14 @@ interface Repository
     public function deleteByToken($refreshToken);
 
     /**
+     * The user's refresh tokens that have not expired, newest first, without the token column.
+     *
+     * @param int $userId
+     * @return object[] Rows with id, created_at and expires_at (UTC).
+     */
+    public function findActiveByUserId($userId);
+
+    /**
      * Delete every refresh token belonging to the given user.
      *
      * @param int $userId

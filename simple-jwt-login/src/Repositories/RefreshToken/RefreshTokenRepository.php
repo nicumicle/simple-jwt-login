@@ -84,6 +84,24 @@ class RefreshTokenRepository implements Repository
 
     /**
      * @param int $userId
+     * @return object[]
+     */
+    public function findActiveByUserId($userId)
+    {
+        $sql = $this->wpdb->prepare(
+            // Never select refresh_token: callers list the rows.
+            'SELECT id, created_at, expires_at FROM %i WHERE user_id = %d AND expires_at > UTC_TIMESTAMP() ORDER BY id DESC',
+            $this->tableName(),
+            (int) $userId
+        );
+        //phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $this->wpdb->get_results($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * @param int $userId
      * @return bool
      */
     public function deleteByUserId($userId)

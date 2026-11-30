@@ -92,7 +92,8 @@ class TokenService extends AuthenticateService
     }
 
     /**
-     * A JWT with the same claims as /auth, without the password (and without 2FA).
+     * A JWT with the same claims as /auth, without the password (and without 2FA), and a refresh
+     * token when they are enabled.
      *
      * @param mixed    $user       WP_User
      * @param int|null $ttlMinutes Overrides the configured expiration.
@@ -101,26 +102,38 @@ class TokenService extends AuthenticateService
      */
     public function issueToken($user, $ttlMinutes = null)
     {
-        $authSettings = $this->jwtSettings->getAuthenticationSettings();
-        $payload = $this->applyPayloadHook(self::generatePayload(array(), $this->wordPressData, $this->jwtSettings, $user));
-        if ($ttlMinutes !== null) {
-            $payload['exp'] = time() + ((int) $ttlMinutes * 60);
-        }
-
-        $customHeaderClaims = $authSettings->getCustomHeaderClaims();
-        $result = array('jwt' => $this->getJwtWrapper()->encode(
-            $payload,
-            JwtKeyFactory::getFactory($this->jwtSettings)->getPrivateKey(),
-            $this->jwtSettings->getGeneralSettings()->getJWTDecryptAlgorithm(),
-            empty($customHeaderClaims) ? null : $customHeaderClaims
-        ));
-
-        if ($authSettings->isRefreshTokenEnabled()) {
+        $result = array('jwt' => $this->issueJwt($user, $ttlMinutes));
+        if ($this->jwtSettings->getAuthenticationSettings()->isRefreshTokenEnabled()) {
             $result['refresh_token'] = $this->generateRefreshToken();
             $this->storeRefreshToken((int) $this->wordPressData->getUserProperty($user, 'ID'), $result['refresh_token']);
         }
 
         return $result;
+    }
+
+    /**
+     * A JWT like issueToken(), never with a refresh token: nothing is stored.
+     *
+     * @param mixed    $user       WP_User
+     * @param int|null $ttlMinutes Overrides the configured expiration.
+     * @return string
+     * @throws Exception
+     */
+    public function issueJwt($user, $ttlMinutes = null)
+    {
+        $payload = $this->applyPayloadHook(self::generatePayload(array(), $this->wordPressData, $this->jwtSettings, $user));
+        if ($ttlMinutes !== null) {
+            $payload['exp'] = time() + ((int) $ttlMinutes * 60);
+        }
+
+        $customHeaderClaims = $this->jwtSettings->getAuthenticationSettings()->getCustomHeaderClaims();
+
+        return $this->getJwtWrapper()->encode(
+            $payload,
+            JwtKeyFactory::getFactory($this->jwtSettings)->getPrivateKey(),
+            $this->jwtSettings->getGeneralSettings()->getJWTDecryptAlgorithm(),
+            empty($customHeaderClaims) ? null : $customHeaderClaims
+        );
     }
 
     /**

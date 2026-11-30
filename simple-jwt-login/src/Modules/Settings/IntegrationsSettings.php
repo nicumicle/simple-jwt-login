@@ -284,6 +284,14 @@ class IntegrationsSettings extends BaseSettings implements SettingsInterface
     }
 
     /**
+     * @return string[] Slugs of the 3rd-party integrations, for getThirdParty().
+     */
+    public function getThirdPartySlugs()
+    {
+        return array_keys($this->ensureThirdPartyApps());
+    }
+
+    /**
      * @return WpGraphQLSettings
      */
     public function wpgraphql()

@@ -36,6 +36,9 @@ class LogCommand extends AbstractCommand
      * [--per-page=<count>]
      * : Entries per page, up to 100. Default: 20.
      *
+     * [--all]
+     * : Every matching entry, for example to export the log. Ignores --page and --per-page.
+     *
      * [--fields=<fields>]
      * : Comma separated fields to show.
      *
@@ -45,6 +48,7 @@ class LogCommand extends AbstractCommand
      * ## EXAMPLES
      *
      *     wp jwt log list --status=failure --per-page=50
+     *     wp jwt log list --all --format=csv > audit-log.csv
      *     wp jwt log list --event-type=cli.command.success --format=json
      *
      * @subcommand list
@@ -63,12 +67,37 @@ class LogCommand extends AbstractCommand
             }
         }
 
-        $result = $this->runAbility(new GetAuditLogAbility($this->createSettings(), $this->createAuditLogRepository()), $input);
+        $ability = new GetAuditLogAbility($this->createSettings(), $this->createAuditLogRepository());
+        $items = isset($assocArgs['all'])
+            ? $this->allEntries($ability, $input)
+            : $this->runAbility($ability, $input)['items'];
         $this->outputItems(
-            $result['items'],
+            $items,
             $assocArgs,
             array('id', 'created_at', 'event_type', 'status', 'user_id', 'ip_address', 'message')
         );
+    }
+
+    /**
+     * Every page of entries.
+     *
+     * @param GetAuditLogAbility $ability
+     * @param array              $input
+     * @return array
+     */
+    protected function allEntries(GetAuditLogAbility $ability, array $input)
+    {
+        $input['per_page'] = GetAuditLogAbility::MAX_PER_PAGE;
+        $items = array();
+        $page = 1;
+        do {
+            $input['page'] = $page++;
+            $batch = $this->runAbility($ability, $input)['items'];
+            $items = array_merge($items, $batch);
+            $isFullPage = count($batch) === GetAuditLogAbility::MAX_PER_PAGE;
+        } while ($isFullPage);
+
+        return $items;
     }
 
     /**

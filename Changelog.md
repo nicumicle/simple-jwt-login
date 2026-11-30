@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+### New
+- New WP-CLI commands: `wp jwt webhook add|remove|enable|disable`, `api-key get|update|delete` (`update` keeps the options not passed; `--expires-at=never` removes the expiration), `rule list|add|remove` (JWT Rules; keys are never listed, a random key is generated when none is given), `integration list|enable|disable` (OAuth providers and 3rd-party integrations), `refresh-token list <user>` (active refresh tokens, without their values), `key status` (algorithm, key source and the old keys kept by `key rotate`, never the keys) and `config reset <section>...|--all` (secrets are kept unless `--include-secrets` is passed).
+- `wp jwt call <method> <route> --as=<user>`: calls a REST endpoint over HTTP with a new 5 minute JWT of the user (no refresh token is stored), to check protected endpoints, CORS and JWT Rules like a real client.
+- Tab completion of the `wp jwt` commands and options: `wp jwt completion >> ~/.bashrc` (or `--shell=zsh`). WP-CLI's own completion does not know plugin commands.
+- `wp jwt log list --all` lists every matching entry, for example `--all --format=csv` to export the log.
+
 ### Fixes
 - `wp jwt validate` now says an expired token signed with a key that was rotated or changed since is expired, instead of only "Signature verification failed". The token is still reported as not valid (exit code 1).
+- Webhooks with a JSON body (the default payload or a JSON payload template) are now sent with `Content-Type: application/json` instead of `application/x-www-form-urlencoded`. A `Content-Type` header set on the webhook is still used as is.
 
 ## 4.3.0 (28 November 2026)
 

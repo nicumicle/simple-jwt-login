@@ -126,6 +126,25 @@ class SettingsRedactorTest extends TestCase
         );
     }
 
+    public static function maskUrlProvider()
+    {
+        return [
+            'plain url'             => ['https://example.com/hook', 'https://example.com/hook'],
+            'query values'          => ['https://example.com/h?token=abc&x', 'https://example.com/h?token=' . SettingsRedactor::MASK . '&x'],
+            'user and password'     => ['https://user:secret@example.com:8080/hook', 'https://example.com:8080/hook'],
+            'user only'             => ['https://user@example.com/hook', 'https://example.com/hook'],
+            'user info and query'   => ['https://u:p@example.com/h?k=v', 'https://example.com/h?k=' . SettingsRedactor::MASK],
+            'at sign in the path'   => ['https://example.com/a@b', 'https://example.com/a@b'],
+            'at sign in the query'  => ['https://example.com/h?mail=a@b', 'https://example.com/h?mail=' . SettingsRedactor::MASK],
+        ];
+    }
+
+    #[DataProvider('maskUrlProvider')]
+    public function testMaskUrlQuery($url, $expected)
+    {
+        $this->assertSame($expected, (new SettingsRedactor(new AbilitySettingsPolicy()))->maskUrlQuery($url));
+    }
+
     public function testRedactHandlesNonArrayInput()
     {
         $this->assertSame([], (new SettingsRedactor(new AbilitySettingsPolicy()))->redact(null));

@@ -3,9 +3,12 @@
 namespace SimpleJWTLogin\Cli;
 
 use Exception;
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Abilities\AbilityInterface;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\AuditLog\AuditLogRepository;
+use SimpleJWTLogin\Repositories\RefreshToken\RefreshTokenRepository;
+use SimpleJWTLogin\Repositories\RevokedToken\RevokedTokenRepository;
 use SimpleJWTLogin\Repositories\Wordpress\WordPressRepository;
 
 /**
@@ -91,6 +94,48 @@ abstract class AbstractCommand extends \WP_CLI_Command
         global $wpdb;
 
         return new CliAuditLog(new AuditLogRepository($wpdb), $this->createWordPressData());
+    }
+
+    /**
+     * @return TokenService
+     */
+    protected function createTokenService()
+    {
+        global $wpdb;
+
+        $service = new TokenService();
+        $service->withRequest(array())
+            ->withCookies(array())
+            ->withServerHelper(new ServerHelper(array()))
+            ->withSettings($this->createSettings())
+            ->withRevokedTokenRepository(new RevokedTokenRepository($wpdb))
+            ->withRefreshTokenRepository(new RefreshTokenRepository($wpdb));
+
+        return $service;
+    }
+
+    /**
+     * Persist the settings array to the database, without validation (--force).
+     *
+     * @param array $settings Settings to save.
+     * @return void
+     */
+    protected function saveSettings(array $settings)
+    {
+        $wordPressData = $this->createWordPressData();
+        $existing = $wordPressData->getOptionFromDatabase(SimpleJWTLoginSettings::OPTIONS_KEY);
+
+        if ($existing !== false) {
+            $wordPressData->updateOption(
+                SimpleJWTLoginSettings::OPTIONS_KEY,
+                (string) wp_json_encode($settings)
+            );
+            return;
+        }
+        $wordPressData->addOption(
+            SimpleJWTLoginSettings::OPTIONS_KEY,
+            (string) wp_json_encode($settings)
+        );
     }
 
     /**
@@ -195,6 +240,40 @@ abstract class AbstractCommand extends \WP_CLI_Command
         }
 
         return is_array($value) ? (string) json_encode($value) : (string) $value;
+    }
+
+    /**
+     * A comma separated option as a list, without empty items.
+     *
+     * @param string $value
+     * @return string[]
+     */
+    protected function splitList($value)
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $value)), function ($item) {
+            return $item !== '';
+        }));
+    }
+
+    /**
+     * Read a file and return its contents, or false on failure.
+     *
+     * @param string $path
+     * @return string|false
+     */
+    protected function readFile($path)
+    {
+        // Prevent directory traversal
+        if (strpos($path, '..') !== false) {
+            return false;
+        }
+
+        $realPath = realpath($path);
+        if ($realPath === false || !is_file($realPath) || !is_readable($realPath)) {
+            return false;
+        }
+
+        return (string) file_get_contents($realPath);
     }
 
     /**

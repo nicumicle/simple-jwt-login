@@ -75,14 +75,15 @@ class SettingsRedactor
     }
 
     /**
-     * Mask every query-string value of a URL ("?token=abc&x" => "?token=********&x").
+     * Drop the user information ("user:pass@") of a URL and mask every
+     * query-string value ("?token=abc&x" => "?token=********&x").
      *
      * @param string $url
      * @return string
      */
     public function maskUrlQuery($url)
     {
-        $url        = (string) $url;
+        $url        = (string) preg_replace('#^([a-z][a-z0-9+.\-]*://)[^/?\#]*@#i', '$1', (string) $url);
         $queryStart = strpos($url, '?');
         if ($queryStart === false) {
             return $url;

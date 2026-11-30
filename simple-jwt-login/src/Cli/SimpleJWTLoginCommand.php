@@ -553,22 +553,4 @@ class SimpleJWTLoginCommand extends AbstractCommand
 
         return $service;
     }
-
-    /**
-     * @return TokenService
-     */
-    protected function createTokenService()
-    {
-        global $wpdb;
-
-        $service = new TokenService();
-        $service->withRequest(array())
-            ->withCookies(array())
-            ->withServerHelper(new ServerHelper(array()))
-            ->withSettings($this->createSettings())
-            ->withRevokedTokenRepository(new RevokedTokenRepository($wpdb))
-            ->withRefreshTokenRepository(new RefreshTokenRepository($wpdb));
-
-        return $service;
-    }
 }

@@ -11,6 +11,7 @@ use SimpleJWTLogin\Cli\SigningKeys;
 use SimpleJWTLogin\Modules\Settings\AuthCodesSettings;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
+use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
 use SimpleJWTLogin\Modules\Settings\LoginSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use WP_CLI;
@@ -97,6 +98,35 @@ class SettingsCommandsTest extends TestCase
             'condition_type' => 'payload', 'condition_key' => 'iat', 'condition_operator' => 'less_than',
             'condition_value' => $rotatedAt, 'algorithm' => 'HS256', 'decryption_key' => 'older',
         ];
+    }
+
+    public function testKeyStatusShowsRotatedKeysButNoKeyMaterial(): void
+    {
+        $jwtSettings = $this->makeSettings([
+            'general'       => ['jwt_algorithm' => 'HS256', 'decryption_source' => '0', 'decryption_key' => 'current-secret'],
+            'authorization' => ['ttl' => 60, 'refresh_token_key' => 'refresh-secret'],
+            'jwt_rules'     => ['rules' => [$this->rotationRule('1700000000'), ['condition_type' => 'iss', 'condition_value' => 'x']]],
+        ]);
+
+        $this->makeKeyCommand($jwtSettings)->status([], ['format' => 'json']);
+
+        $this->assertSame([(string) json_encode([
+            'algorithm'         => 'HS256',
+            'source'            => 'settings',
+            'key_set'           => true,
+            'refresh_token_key' => 'own',
+            // Kept for the JWT lifetime (60 minutes) plus the validation leeway.
+            'rotated_keys'      => [['algorithm' => 'HS256', 'rotated_at' => '2023-11-14 22:13:20', 'kept_until' => '2023-11-14 23:14:20']],
+        ])], WP_CLI::$lines);
+        $this->assertSame([], WP_CLI::$warnings);
+    }
+
+    public function testKeyStatusWarnsWithoutAKey(): void
+    {
+        $this->makeKeyCommand($this->makeSettings(['general' => ['jwt_algorithm' => 'HS256']]))->status([], []);
+
+        $this->assertContains('key_set              no', WP_CLI::$lines);
+        $this->assertSame(['No signing key: run wp jwt setup.'], WP_CLI::$warnings);
     }
 
     #[DataProvider('maskProvider')]
@@ -224,6 +254,7 @@ class SettingsCommandsTest extends TestCase
         $jwtSettings->method('getAuthenticationSettings')->willReturn((new AuthenticationSettings())->withSettings($stored));
         $jwtSettings->method('getAuthCodesSettings')->willReturn((new AuthCodesSettings())->withSettings($stored));
         $jwtSettings->method('getLoginSettings')->willReturn((new LoginSettings())->withSettings($stored));
+        $jwtSettings->method('getJwtRulesSettings')->willReturn((new JwtRulesSettings())->withSettings($stored));
         $jwtSettings->method('saveSettingsArray')->willReturnCallback(function (array $settings) use ($saveException) {
             if ($saveException !== null) {
                 throw $saveException;

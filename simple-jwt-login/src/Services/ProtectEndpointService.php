@@ -59,14 +59,12 @@ class ProtectEndpointService extends BaseService
             return true;
         }
 
-        $isEndpointsProtected = true;
-        $requiredRoles = [];
-        if (!empty(trim((string) $route, '/'))) {
-            $endpointInfo = $this->isEndpointProtected((string) $route);
-            $isEndpointsProtected = $endpointInfo['protected'];
-            $requiredRoles = $endpointInfo['roles'];
-        }
-        if (!$isEndpointsProtected) {
+        // An empty route means the dispatched route is unknown: it stays protected.
+        $endpointInfo = trim((string) $route) === ''
+            ? ['protected' => true, 'roles' => []]
+            : $this->isEndpointProtected((string) $route);
+        $requiredRoles = $endpointInfo['roles'];
+        if (!$endpointInfo['protected']) {
             return true;
         }
 
@@ -207,15 +205,18 @@ class ProtectEndpointService extends BaseService
         $cleanEndpoint = $this->removeWpJsonFromEndpoint($endpoint);
 
         foreach ($protectSettings->getRules() as $rule) {
-            $ruleUrl = $this->removeWpJsonFromEndpoint($rule['url']);
-
-            if (empty(trim($ruleUrl, '/'))) {
+            if (trim((string) $rule['url']) === '') {
                 continue;
             }
+            $ruleUrl = $this->removeWpJsonFromEndpoint($rule['url']);
 
             $matched = strpos(strtolower($cleanEndpoint), strtolower($ruleUrl)) === 0;
             if ($rule['match'] === ProtectEndpointSettings::ENDPOINT_MATCH_EXACT) {
                 $matched = strtolower($cleanEndpoint) === strtolower($ruleUrl);
+            }
+            // A rule for /wp-json/ itself matches only the REST index, never every route.
+            if ($ruleUrl === '/') {
+                $matched = $endpoint === '/';
             }
 
             if (!$matched) {
@@ -240,6 +241,11 @@ class ProtectEndpointService extends BaseService
                 ? $rule['roles']
                 : [];
             return ['protected' => true, 'roles' => $roles];
+        }
+
+        // The REST index (/wp-json/) is public discovery: blocked only by a rule for it.
+        if ($endpoint === '/') {
+            return $notProtected;
         }
 
         return ['protected' => $defaultProtected, 'roles' => []];

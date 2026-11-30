@@ -65,14 +65,16 @@ class SetupCommand extends AbstractCommand
                 $settings = $jwtSettings->getStoredSettings();
                 if ($newKey) {
                     // Like `wp jwt key rotate`: tokens signed with the replaced key keep working until they expire.
-                    $now = time();
+                    // Keys first: generating an RS key takes time, and the save must follow the rotation time.
+                    $signingKeys = new SigningKeys();
+                    $keys = $signingKeys->generate($algorithm);
+                    $now = KeyRotation::startOfNextSecond();
                     $settings = KeyRotation::keepCurrentKey(
                         KeyRotation::removeExpired($settings, KeyRotation::graceSeconds($jwtSettings), $now),
                         $jwtSettings,
                         $now
                     );
-                    $signingKeys = new SigningKeys();
-                    $settings = $signingKeys->apply($settings, $algorithm, $signingKeys->generate($algorithm));
+                    $settings = $signingKeys->apply($settings, $algorithm, $keys);
                 }
                 $settings['authorization'] = $this->withAuthenticationDefaults(
                     isset($settings['authorization']) ? (array) $settings['authorization'] : array()

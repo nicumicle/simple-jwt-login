@@ -102,11 +102,54 @@ class ProtectEndpointServiceTest extends TestCase
     }
 
     /**
+     * @param bool $expectedResult
+     * @param string $route
+     * @param string $defaultAction
+     * @param array $rules [url, match, type]
+     * @return array
+     */
+    private static function ruleCase($expectedResult, $route, $defaultAction, array $rules = [])
+    {
+        return [
+            'expectedResult' => $expectedResult,
+            'requestMethod' => 'GET',
+            'request' => ['rest_route' => $route],
+            'settings' => [
+                'enabled' => true,
+                'default_action' => $defaultAction,
+                'rules_url' => $rules === [] ? [''] : array_column($rules, 0),
+                'rules_match' => array_column($rules, 1),
+                'rules_type' => array_column($rules, 2),
+            ],
+        ];
+    }
+
+    /**
      * @return array[]
      */
     public static function accessProvider()
     {
+        $protectAll = ProtectEndpointSettings::DEFAULT_PROTECT_ALL;
+        $allowAll = ProtectEndpointSettings::DEFAULT_ALLOW_ALL;
+        $exact = ProtectEndpointSettings::ENDPOINT_MATCH_EXACT;
+        $startsWith = ProtectEndpointSettings::ENDPOINT_MATCH_START_WITH;
+        $protected = ProtectEndpointSettings::RULE_TYPE_PROTECTED;
+        $other = ['/wp-json/wp/v2/posts', $startsWith, $protected];
+
         return [
+            // The REST index (/wp-json/) is public discovery, blocked only by a rule for it.
+            'rest index with protect all and no rules' => self::ruleCase(true, '/', $protectAll),
+            'rest index with allow all and other rules' => self::ruleCase(true, '/', $allowAll, [$other]),
+            'rest index with protect all and other rules' => self::ruleCase(true, '/', $protectAll, [$other]),
+            // The handler passes '' when the dispatched route is unknown.
+            'unknown empty route with allow all' => self::ruleCase(false, '', $allowAll),
+            'rest index with a trailing slash' => self::ruleCase(true, '//', $protectAll),
+            'rest index protected by an exact rule' => self::ruleCase(false, '/', $allowAll, [['/wp-json/', $exact, $protected]]),
+            'rest index protected by a starts with rule' => self::ruleCase(false, '/', $allowAll, [['/wp-json', $startsWith, $protected]]),
+            'rest index protected by a rest_route rule' => self::ruleCase(false, '/', $allowAll, [['/?rest_route=/', $exact, $protected]]),
+            'rest index rule does not protect other routes' => self::ruleCase(true, '/wp/v2/posts', $allowAll, [['/wp-json/', $startsWith, $protected]]),
+            'protect all still protects other routes' => self::ruleCase(false, '/wp/v2/posts', $protectAll),
+
             'test-not-enabled' => [
                 'expectedResult' => true,
                 'requestMethod' => 'GET',

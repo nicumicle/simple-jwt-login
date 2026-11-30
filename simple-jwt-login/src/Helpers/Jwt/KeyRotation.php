@@ -71,6 +71,24 @@ class KeyRotation
     }
 
     /**
+     * The rotation time to pass to keepCurrentKey(): waits for the next whole second and returns it.
+     * `iat` has a one second resolution, so a token issued in the rotation second could carry either
+     * key. Saving right at the start of a new second leaves every old-key token below it.
+     *
+     * @return int
+     */
+    public static function startOfNextSecond()
+    {
+        $next = (int) floor(microtime(true)) + 1;
+        $wait = (int) ceil(($next - microtime(true)) * 1000000);
+        if ($wait > 0) {
+            usleep($wait);
+        }
+
+        return $next;
+    }
+
+    /**
      * Settings without the rotation rules whose tokens have all expired.
      *
      * @param array $settings

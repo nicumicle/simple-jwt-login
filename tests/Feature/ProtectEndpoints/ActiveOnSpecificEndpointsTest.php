@@ -67,6 +67,15 @@ class ActiveOnSpecificEndpointsTest extends TestBase
         $this->assertEquals(200, $resp->getStatusCode());
     }
 
+    #[TestDox("The REST API index (/wp-json/) can be accessed without JWT")]
+    public function testRestIndexIsPublic(): void
+    {
+        $resp = $this->client->get(self::API_URL . "?rest_route=/");
+
+        $this->assertSame(200, $resp->getStatusCode());
+        $this->assertArrayHasKey('routes', json_decode($resp->getBody()->getContents(), true));
+    }
+
     #[TestDox("WordPress endpoint(users) can't be accessed without JWT if protected")]
     /**
      * @return void

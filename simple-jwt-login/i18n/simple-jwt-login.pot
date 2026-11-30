@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T06:27:20+00:00\n"
+"POT-Creation-Date: 2026-11-30T18:33:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: simple-jwt-login\n"
@@ -383,22 +383,22 @@ msgid "The signing key is defined in wp-config.php. Change the algorithm there."
 msgstr ""
 
 #. translators: %s is the algorithm
-#: src/Cli/SetupCommand.php:91
+#: src/Cli/SetupCommand.php:93
 #, php-format
 msgid "Generated a new %s signing key."
 msgstr ""
 
 #. translators: %s is the algorithm
-#: src/Cli/SetupCommand.php:93
+#: src/Cli/SetupCommand.php:95
 #, php-format
 msgid "Kept the existing %s signing key."
 msgstr ""
 
-#: src/Cli/SetupCommand.php:95
+#: src/Cli/SetupCommand.php:97
 msgid "Or, from here: wp jwt login --login=<user>"
 msgstr ""
 
-#: src/Cli/SetupCommand.php:96
+#: src/Cli/SetupCommand.php:98
 msgid "The /auth endpoint is enabled."
 msgstr ""
 
@@ -2165,11 +2165,11 @@ msgstr ""
 msgid "This Oauth provider is not available."
 msgstr ""
 
-#: src/Services/ProtectEndpointService.php:89
+#: src/Services/ProtectEndpointService.php:87
 msgid "JWT is not present and we can not search for a user."
 msgstr ""
 
-#: src/Services/ProtectEndpointService.php:101
+#: src/Services/ProtectEndpointService.php:99
 msgid "You do not have the required role to access this endpoint."
 msgstr ""
 

@@ -41,7 +41,7 @@ class CallCommand extends AbstractCommand
      * : Extra headers as a JSON object, for example '{"X-API-Key":"sjl_..."}'.
      *
      * [--base-url=<url>]
-     * : REST base URL. Default: the site's REST URL. In docker, for example http://localhost/wp-json.
+     * : REST base URL. Default: the site's REST URL. In docker, use the address the web server answers on inside the container.
      *
      * [--insecure]
      * : Do not verify the TLS certificate.
@@ -161,7 +161,7 @@ class CallCommand extends AbstractCommand
         if (is_wp_error($response)) {
             throw new Exception(esc_html(sprintf(
                 // translators: 1: the HTTP error, 2: the URL called.
-                __('%1$s. Could not call %2$s: when the site URL is not reachable from here (for example inside docker), pass --base-url, for example --base-url=http://localhost/wp-json.', 'simple-jwt-login'),
+                __('%1$s. Could not call %2$s: when the site URL is not reachable from here (for example inside docker), pass --base-url with the REST URL the web server answers on from here.', 'simple-jwt-login'),
                 rtrim($response->get_error_message(), '.'),
                 $url
             )));

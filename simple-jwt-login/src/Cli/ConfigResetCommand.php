@@ -69,9 +69,10 @@ class ConfigResetCommand extends AbstractCommand
         }
         $includeSecrets = isset($assocArgs['include-secrets']);
         $this->confirmAction(sprintf(
-            /* translators: %s is a list of section names */
             $includeSecrets
+                /* translators: %s is a list of section names */
                 ? __('Reset %s to the defaults, secrets included? Issued tokens may stop working.', 'simple-jwt-login')
+                /* translators: %s is a list of section names */
                 : __('Reset %s to the defaults? Secrets are kept.', 'simple-jwt-login'),
             implode(', ', $sections)
         ), $assocArgs);

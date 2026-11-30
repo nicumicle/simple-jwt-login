@@ -202,7 +202,7 @@ class KeyCommand extends AbstractCommand
      */
     protected function now()
     {
-        return time();
+        return KeyRotation::startOfNextSecond();
     }
 
     /**

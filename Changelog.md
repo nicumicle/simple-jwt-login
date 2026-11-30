@@ -12,6 +12,7 @@
 - Protect Endpoints no longer blocks the REST API index (`/wp-json/`, the discovery endpoint) unless a rule targets it, also when the default action is "Protect all" [#105](https://github.com/nicumicle/simple-jwt-login/issues/105). To keep it protected, add a rule for `/wp-json/`: it matches the index only, never the other routes.
 
 ### Fixes
+- `wp jwt key rotate` and `wp jwt setup`: a JWT issued in the same second as the rotation was rejected right away instead of being kept until it expires. The rotation now waits for the next second (at most one second).
 - `wp jwt validate` now says an expired token signed with a key that was rotated or changed since is expired, instead of only "Signature verification failed". The token is still reported as not valid (exit code 1).
 - Webhooks with a JSON body (the default payload or a JSON payload template) are now sent with `Content-Type: application/json` instead of `application/x-www-form-urlencoded`. A `Content-Type` header set on the webhook is still used as is.
 

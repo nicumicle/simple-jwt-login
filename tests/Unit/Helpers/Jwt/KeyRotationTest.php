@@ -108,6 +108,17 @@ class KeyRotationTest extends TestCase
         $this->assertSame(30 * 60 + 60, KeyRotation::graceSeconds($this->makeJwtSettings()));
     }
 
+    public function testStartOfNextSecondLeavesTokensIssuedBeforeBelowTheRotationTime(): void
+    {
+        $issuedBefore = time();
+        $rotatedAt = KeyRotation::startOfNextSecond();
+
+        // Same comparison as the rotation rule: iat less than the rotation time.
+        $this->assertLessThan($rotatedAt, $issuedBefore);
+        // Tokens issued with the new key, after the save, are not matched by the rule.
+        $this->assertGreaterThanOrEqual($rotatedAt, time());
+    }
+
     private function rotationRule(string $rotatedAt): array
     {
         return [

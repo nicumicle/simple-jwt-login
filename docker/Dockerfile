@@ -21,15 +21,11 @@ COPY --from=node:22-slim /usr/local/lib/node_modules/npm /usr/local/lib/node_mod
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# Install and configure xDebug
-RUN yes | pecl install xdebug \
-    && echo "zend_extension=$(find /usr/local/lib/php/extensions/ -name xdebug.so)" > /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.remote_enable=1" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.remote_autostart=1" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.profiler_enable=1" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.profiler_output_name=cachegrind.out.%p_%R" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.mode=develop,debug,profile,coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.start_with_request=trigger" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+# Install pcov for code coverage (composer run tests). Much faster than Xdebug; line coverage only.
+# Only the plugin sources are instrumented, as in phpunit.xml.dist <source>.
+RUN yes | pecl install pcov \
+    && docker-php-ext-enable pcov \
+    && echo "pcov.directory=/var/www/dev/simple-jwt-login/src" >> /usr/local/etc/php/conf.d/docker-php-ext-pcov.ini \
     && rm -rf /usr/local/etc/php/conf.d/opcache-recommended.ini
 
 # PHP ini changes

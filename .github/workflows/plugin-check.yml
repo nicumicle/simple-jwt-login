@@ -3,8 +3,12 @@ name: Plugin Check
 on:
   push:
     branches: [ master, v3 ]
+    paths: &plugin-paths
+      - 'simple-jwt-login/**'
+      - '.github/workflows/plugin-check.yml'
   pull_request:
     branches: [ master, v3 ]
+    paths: *plugin-paths
 
 permissions:
   contents: read

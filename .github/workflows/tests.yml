@@ -4,10 +4,25 @@ name: Tests
 # run last, only when both passed.
 
 on:
+  # Only when something the tests run or load changed (docs-only changes skip them).
   push:
     branches: [ master, v3 ]
+    paths: &test-paths
+      - 'simple-jwt-login/**'
+      - 'tests/**'
+      - 'docker/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '**.php'
+      - 'phpunit.xml.dist'
+      - 'phpunit.xml.actions.dist'
+      - '.github/workflows/tests.yml'
+      - '.github/workflows/_unit_tests.yml'
+      - '.github/workflows/_feature_tests.yml'
+      - '.github/workflows/_cross_site_tests.yml'
   pull_request:
     branches: [ master, v3 ]
+    paths: *test-paths
 
 permissions:
   contents: read

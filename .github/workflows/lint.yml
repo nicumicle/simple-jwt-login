@@ -3,8 +3,17 @@ name: "Linting and Static Analysis"
 on:
   push:
     branches: [ master, v3 ]
+    paths: &lint-paths
+      - '**.php'
+      - '.phpcs.xml.dist'
+      - 'phpmd.xml'
+      - 'phpstan.neon'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/lint.yml'
   pull_request:
     branches: [ master, v3 ]
+    paths: *lint-paths
 
 permissions:
   contents: read

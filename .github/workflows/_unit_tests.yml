@@ -3,6 +3,9 @@ name: Unit Tests
 on:
   # Called by tests.yml (unit + feature, then cross-site).
   workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          coverage: pcov # much faster than xdebug, line coverage is all --coverage-text needs
+          coverage: pcov # much faster than xdebug, line coverage is all we report
           ini-values: pcov.directory=${{ github.workspace }}/simple-jwt-login/src
           tools: composer
         env:
@@ -42,4 +45,11 @@ jobs:
         run: composer install --prefer-dist --no-progress
 
       - name: PHPUnit tests
-        run: vendor/bin/phpunit --testsuite "Unit" --coverage-text
+        run: vendor/bin/phpunit --testsuite "Unit" --coverage-text --coverage-clover ./coverage.xml
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: ./coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }} # empty (fork PRs) = tokenless upload (public repo)
+          fail_ci_if_error: false

@@ -3,8 +3,12 @@ name: "Plugin Compatibility Across Multiple PHP Versions"
 on:
   push:
     branches: [ master, v3 ]
+    paths: &php-paths
+      - 'simple-jwt-login/**.php'
+      - '.github/workflows/multiple-php.yml'
   pull_request:
     branches: [ master, v3 ]
+    paths: *php-paths
 
 permissions:
   contents: read

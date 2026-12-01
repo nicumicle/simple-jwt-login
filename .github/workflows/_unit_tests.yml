@@ -17,7 +17,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          coverage: xdebug
+          coverage: pcov # much faster than xdebug, line coverage is all --coverage-text needs
+          ini-values: pcov.directory=${{ github.workspace }}/simple-jwt-login/src
           tools: composer
         env:
           update: true
@@ -41,4 +42,4 @@ jobs:
         run: composer install --prefer-dist --no-progress
 
       - name: PHPUnit tests
-        run: XDEBUG_MODE=coverage vendor/bin/phpunit --testsuite "Unit" --coverage-text
+        run: vendor/bin/phpunit --testsuite "Unit" --coverage-text

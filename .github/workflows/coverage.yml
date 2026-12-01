@@ -33,7 +33,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: xdebug
+          coverage: pcov
+          ini-values: pcov.directory=${{ github.workspace }}/simple-jwt-login/src
           tools: composer
         env:
           update: true
@@ -45,12 +46,11 @@ jobs:
         run: composer install --prefer-dist --no-progress
 
       - name: PHPUnit Tests
-        env:
-          XDEBUG_MODE: coverage
         run: vendor/bin/phpunit --testsuite "Unit" --coverage-clover ./coverage.xml
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v1
+        uses: codecov/codecov-action@v5
         with:
-          file: ./coverage.xml
+          files: ./coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }} # empty = tokenless upload (public repo)
           fail_ci_if_error: false

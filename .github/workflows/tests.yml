@@ -16,6 +16,8 @@ jobs:
   unit:
     name: Unit Tests
     uses: ./.github/workflows/_unit_tests.yml
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   feature:
     name: Feature Tests

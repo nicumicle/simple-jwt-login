@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.3.1 (02 December 2026)
+
 ### New
 - New WP-CLI commands: `wp jwt webhook add|remove|enable|disable`, `api-key get|update|delete` (`update` keeps the options not passed; `--expires-at=never` removes the expiration), `rule list|add|remove` (JWT Rules; keys are never listed, a random key is generated when none is given), `integration list|enable|disable` (OAuth providers and 3rd-party integrations), `refresh-token list <user>` (active refresh tokens, without their values), `key status` (algorithm, key source and the old keys kept by `key rotate`, never the keys) and `config reset <section>...|--all` (secrets are kept unless `--include-secrets` is passed).
 - `wp jwt call <method> <route> --as=<user>`: calls a REST endpoint over HTTP with a new 5 minute JWT of the user (no refresh token is stored), to check protected endpoints, CORS and JWT Rules like a real client.

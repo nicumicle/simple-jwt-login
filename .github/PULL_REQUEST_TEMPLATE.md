@@ -1,24 +1,32 @@
+<!--
+Thanks for contributing! Please read CONTRIBUTING.md first:
+https://github.com/nicumicle/simple-jwt-login/blob/master/CONTRIBUTING.md
 
-## Issue Link
-<!-- please add issue link -->
+Security fix? Report it privately first:
+https://github.com/nicumicle/simple-jwt-login/security/advisories/new
+-->
 
-## Types of changes
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Security fix
+| Q                | A
+| ---------------- | ---
+| Bug fix?         | yes/no
+| New feature?     | yes/no <!-- if yes, add an entry under "Unreleased" in Changelog.md -->
+| Breaking change? | yes/no <!-- breaking changes must be opt-in behind a setting -->
+| API change?      | yes/no <!-- if an endpoint request/response changed, update openapi/openapi.yaml -->
+| Issues           | Fix #... <!-- prefix each issue number with "Fix #" -->
+| License          | GPL-3.0
 
-## Description
-<!-- Please describe what you have changed or added -->
+## What and why
 
-## How has this been tested?
-<!-- Please describe in detail how you tested your changes. -->
-<!-- Include details of your testing environment, tests ran to see how -->
-<!-- your change affects other areas of the code, etc. -->
+<!-- What does this change do, and why is it needed? -->
 
-## Screenshots (optional)
-<!-- Please provide some screenshots of your tests -->
+## How to test
 
-## Checklist:
-- [ ] My code is tested.
-- [ ] I wrote tests for the impacted area
-- [ ] I ran `composer check-plugin` locally
+<!-- Step by step instructions. curl requests and plugin settings are ideal. -->
+
+1.
+2.
+
+## Checklist
+
+- [ ] I added or updated tests for the changed code.
+- [ ] `composer check-plugin` passes locally.

@@ -23,20 +23,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nicumicle/simple-jwt-login/graphs/contributors"><img src="https://img.shields.io/github/contributors/nicumicle/simple-jwt-login" alt="Contributors" /></a>
-  <a href="https://github.com/nicumicle/simple-jwt-login/commits/master"><img src="https://img.shields.io/github/last-commit/nicumicle/simple-jwt-login" alt="Last commit"/></a>
-  <a href="https://github.com/nicumicle/simple-jwt-login/issues"><img src="https://img.shields.io/github/issues-raw/nicumicle/simple-jwt-login" alt="Open issues"/></a>
-  <a href="https://github.com/nicumicle/simple-jwt-login/pulls"><img src="https://img.shields.io/github/issues-pr/nicumicle/simple-jwt-login" alt="Open pull requests" /></a>
-  <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome" /></a>
-  <a href="https://twitter.com/simplejwtlogin"><img src="https://img.shields.io/twitter/follow/simplejwtlogin" alt="Follow on X"></a>
-</p>
-
-<p align="center">
   <a href="https://simplejwtlogin.com/docs"><b>Documentation</b></a>
   ·
-  <a href="https://github.com/nicumicle/simple-jwt-login/issues/new?assignees=&labels=bug&template=bug_report.md&title=bug%3A+">Report a Bug</a>
+  <a href="https://github.com/nicumicle/simple-jwt-login/issues/new/choose">Report an Issue</a>
   ·
-  <a href="https://github.com/nicumicle/simple-jwt-login/issues/new?assignees=&labels=feature-request&template=feature_request.md&title=feature%3A+">Request a Feature</a>
+  <a href="https://github.com/nicumicle/simple-jwt-login/issues/new?template=feature_request.yml">Request a Feature</a>
   ·
   <a href="https://github.com/nicumicle/simple-jwt-login/discussions">Ask a Question</a>
 </p>
@@ -88,6 +79,7 @@
 <!--ts-->
 * [Installation](#bulb-installation)
   * [Install from WordPress.org](#install-from-wordpressorg)
+  * [Install with WP-CLI](#install-with-wp-cli)
   * [Install from Zip](#install-from-zip)
   * [Set up the Plugin](#set-up-the-plugin)
 * [Features](#tada-features)
@@ -105,10 +97,11 @@
 * [Documentation](#ledger-documentation)
 * [Roadmap](#rocket-roadmap)
 * [Version Support Policy](#calendar-version-support-policy)
+* [Security](#lock-security)
 * [Contribute](#scroll-contribute)
 * [Contributors](#trophy-contributors)
 * [Sponsors](#blue_heart-sponsors)
-* [Copyright](#copyright)
+* [License](#license)
 <!--te-->
 
 ## :bulb: Installation
@@ -121,6 +114,12 @@
 1. In your WordPress admin, go to **Plugins > Add New**.
 2. Search for **Simple JWT Login** and click **Install Now**.
 3. Click **Activate**.
+
+### Install with WP-CLI
+
+```bash
+wp plugin install simple-jwt-login --activate
+```
 
 ### Install from Zip
 
@@ -193,19 +192,31 @@ For a headless or mobile app that needs to authenticate users and receive JWTs:
 2. **Authentication**: enable **Allow Authentication** and select the payload fields you need.
 3. Click **Save Changes**.
 
-Your JWT endpoint is now available:
-
-```
-POST /wp-json/simple-jwt-login/v1/auth
-```
-
-Prefer the terminal? The same setup works with [WP-CLI](#computer-wp-cli):
+Your JWT endpoint is now available. Request a token:
 
 ```bash
-wp jwt config set general.decryption_key "my-super-secret"
-wp jwt config set authorization.enabled 1
-wp jwt login --username=admin --password=secret
+curl -X POST https://example.com/wp-json/simple-jwt-login/v1/auth \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "secret"}'
 ```
+
+```json
+{
+  "success": true,
+  "data": {
+    "jwt": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+  }
+}
+```
+
+Then send it with any REST request (turn on **General > JWT Middleware for all WordPress endpoints** first):
+
+```bash
+curl https://example.com/wp-json/wp/v2/users/me \
+  -H "Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+```
+
+Prefer the terminal? `wp jwt setup` does all of the above in one command - see [WP-CLI](#computer-wp-cli).
 
 ## :tada: Features
 
@@ -297,7 +308,7 @@ Integrates with the [Two Factor](https://wordpress.org/plugins/two-factor/) plug
 
 The interim JWT TTL is configurable (default: 5 minutes). Browser-based OAuth logins (Google, Facebook, GitHub, Auth0) that hit a 2FA-enabled account are redirected to an in-page 2FA code form before the WordPress session is created.
 
-[Read more](https://simplejwtlogin.com/docs/) on our website.
+:point_right: [Two-Factor docs](https://simplejwtlogin.com/docs/integrations/third-party/two-factor)
 
 ### WooCommerce
 
@@ -306,9 +317,13 @@ Authenticate [WooCommerce](https://woocommerce.com/) REST API (`/wc/v1`, `/wc/v2
 * Works independently of the global "Protect Endpoints" middleware - JWT authentication on WooCommerce routes is always active once the integration is enabled.
 * Optional **Store API cart & checkout** toggle lets header (`Authorization: Bearer`) JWT requests skip WooCommerce's Store API CSRF nonce check, enabling a fully headless cart and checkout flow. Cookie- and URL-based tokens always keep the nonce requirement, since only header tokens are immune to CSRF.
 
+:point_right: [WooCommerce docs](https://simplejwtlogin.com/docs/integrations/third-party/woocommerce)
+
 ### Force Login
 
 Lets Simple JWT Login's own REST endpoints bypass the [Force Login](https://wordpress.org/plugins/force-login/) plugin's site-wide "require login to view any page" restriction, so external clients can still reach `/auth`, `/autologin`, and other plugin routes without an existing WordPress session.
+
+:point_right: [Force Login docs](https://simplejwtlogin.com/docs/integrations/third-party/force-login)
 
 ### AI Abilities (MCP)
 
@@ -366,11 +381,11 @@ Plugin documentation is available at [simplejwtlogin.com](https://simplejwtlogin
 
 | Getting started | Endpoints | Advanced |
 |---|---|---|
-| [Introduction](https://simplejwtlogin.com/docs/) | [Authentication](https://simplejwtlogin.com/docs/authentication) | [Protect Endpoints](https://simplejwtlogin.com/docs/protect-endpoints) |
-| [Configuration](https://simplejwtlogin.com/docs/configuration) | [Autologin](https://simplejwtlogin.com/docs/autologin) | [Hooks](https://simplejwtlogin.com/docs/hooks) |
-| [Error codes](https://simplejwtlogin.com/docs/error-codes/) | [Register User](https://simplejwtlogin.com/docs/register-user) | [Code examples](https://simplejwtlogin.com/docs/code-examples/) |
-| | [Reset Password](https://simplejwtlogin.com/docs/reset-password) | |
-| | [Delete User](https://simplejwtlogin.com/docs/delete-user) | |
+| [Quick Start](https://simplejwtlogin.com/docs/quick-start) | [Authentication](https://simplejwtlogin.com/docs/authentication) | [Protect Endpoints](https://simplejwtlogin.com/docs/protect-endpoints) |
+| [Configuration](https://simplejwtlogin.com/docs/configuration) | [Refresh](https://simplejwtlogin.com/docs/refresh-token) / [Validate](https://simplejwtlogin.com/docs/validate-token) / [Revoke](https://simplejwtlogin.com/docs/revoke-token) Token | [Hooks](https://simplejwtlogin.com/docs/hooks) |
+| [Error codes](https://simplejwtlogin.com/docs/error-codes) | [Autologin](https://simplejwtlogin.com/docs/autologin) | [OAuth](https://simplejwtlogin.com/docs/integrations/oauth) and [Integrations](https://simplejwtlogin.com/docs/integrations/third-party) |
+| [Troubleshooting](https://simplejwtlogin.com/docs/troubleshooting) | [Register](https://simplejwtlogin.com/docs/register-user) / [Reset Password](https://simplejwtlogin.com/docs/reset-password) / [Delete User](https://simplejwtlogin.com/docs/delete-user) | [Code examples](https://simplejwtlogin.com/docs/code-examples) |
+| [Upgrade from v3](https://simplejwtlogin.com/docs/upgrade-v3-to-v4) | **[Full API reference](https://simplejwtlogin.com/api/v4/simple-jwt-login)** | [WP-CLI](https://simplejwtlogin.com/docs/cli) |
 
 ## :rocket: Roadmap
 
@@ -387,7 +402,7 @@ Check out the [roadmap](https://github.com/users/nicumicle/projects/1) to get in
 | v4.x | Active (LTS) | - | New features, bug fixes, security patches, WordPress compatibility fixes |
 | v3.x | Maintenance | 31.01.2027 | Security patches and WordPress compatibility fixes only - no new features, no bug fixes |
 
-We recommend upgrading to v4 as soon as possible. After 31.01.2027, v3.x will no longer receive any updates, including security patches.
+We recommend upgrading to v4 as soon as possible - see the [v3 to v4 upgrade guide](https://simplejwtlogin.com/docs/upgrade-v3-to-v4). After 31.01.2027, v3.x will no longer receive any updates, including security patches.
 
 <details>
 <summary><b>Semantic Versioning</b></summary>
@@ -401,6 +416,12 @@ Simple-JWT-Login follows [Semantic Versioning (SemVer)](https://semver.org/) - v
 For v3.x, since it's now in maintenance mode, only PATCH releases will be published (security and WordPress compatibility fixes) - no new MINOR versions will be released.
 
 </details>
+
+## :lock: Security
+
+Found a vulnerability? **Do not open a public issue.** Report it privately via [GitHub private vulnerability reporting](https://github.com/nicumicle/simple-jwt-login/security/advisories/new).
+
+Security fixes ship as PATCH releases on [WordPress.org](https://wordpress.org/plugins/simple-jwt-login/) - always run the latest 4.x. See [SECURITY.md](SECURITY.md) for supported versions, what to include in a report, and scope.
 
 ## :scroll: Contribute
 
@@ -434,8 +455,6 @@ This project is supported by:
       <img src="https://www.coderabbit.ai/press-kit/coderabbit-primary-black.svg" height="40" alt="CodeRabbit">
   </picture></a>
 
-## Copyright
+## License
 
-This project is distributed under the [GNU General Public License v3.0](https://github.com/nicumicle/simple-jwt-login/blob/master/LICENSE).
-
-By submitting a pull request to this project, you agree to license your contribution under the GNU General Public License v3.0 to this project.
+[GPL-3.0](LICENSE). Contributions are accepted under the same license.

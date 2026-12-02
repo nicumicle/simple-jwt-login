@@ -1,0 +1,73 @@
+name: Bug report
+description: Report something that does not work as documented
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+
+        - **Security issue?** Do not open a public issue. [Report it privately](https://github.com/nicumicle/simple-jwt-login/security/advisories/new).
+        - **Question or setup help?** Ask in [Discussions](https://github.com/nicumicle/simple-jwt-login/discussions) or check the [documentation](https://simplejwtlogin.com/docs).
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "4.2.1"
+    validations:
+      required: true
+  - type: input
+    id: wordpress-version
+    attributes:
+      label: WordPress version
+      placeholder: "6.9"
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: "8.3"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        The exact request (curl is ideal) and the plugin settings involved.
+        Remove keys, passwords and tokens before posting.
+      placeholder: |
+        1. Enable "Allow Authentication"
+        2. curl -X POST https://example.com/wp-json/simple-jwt-login/v1/auth -d '{"username":"...","password":"..."}'
+        3. The response is ... but should be ...
+    validations:
+      required: true
+  - type: textarea
+    id: response
+    attributes:
+      label: Error response or logs
+      description: The JSON response (with its `error_code`), PHP errors or audit log entries.
+      render: shell
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Other active plugins
+      description: Name and version, for example `Two Factor 0.14.0`.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the [existing issues](https://github.com/nicumicle/simple-jwt-login/issues?q=is%3Aissue) and this is not a duplicate.
+          required: true
+        - label: I can reproduce this with the latest plugin version.
+          required: true

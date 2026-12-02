@@ -54,6 +54,7 @@ jobs:
           cp openapi/openapi.yaml website/static/openapi/v4.yaml
 
       - name: 🚀 Open or update the pull request
+        id: cpr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ secrets.WEBSITE_TOKEN }}
@@ -67,3 +68,15 @@ jobs:
           body: |
             Generated from `openapi/openapi.yaml` in nicumicle/simple-jwt-login at ${{ steps.generate.outputs.sha }}.
             Do not edit the spec here: change it in the plugin repository.
+
+      - name: 📝 Summary
+        if: always()
+        env:
+          VERSION: ${{ steps.generate.outputs.version }}
+          OPERATION: ${{ steps.cpr.outputs.pull-request-operation }}
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+        run: |
+          {
+            echo "### ${{ job.status == 'success' && '✅' || '❌' }} Sync OpenAPI ${VERSION:-?} to the website"
+            echo "- Pull request: ${PR_URL:-none} (${OPERATION:-none})"
+          } >> "$GITHUB_STEP_SUMMARY"

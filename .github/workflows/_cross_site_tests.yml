@@ -102,7 +102,8 @@ jobs:
           OTHER_SITE: http://127.0.0.1:8090
           OTHER_SITE_SAME_HOST: http://localhost:8090
           SECOND_SITE: http://127.0.0.1:8091
-        run: npx playwright test
+        shell: bash # enables pipefail, so tee keeps the Playwright exit code
+        run: npx playwright test | tee "$RUNNER_TEMP/playwright.txt"
 
       - name: "📎 Upload the report"
         if: always()
@@ -112,3 +113,14 @@ jobs:
           path: |
             tests/CrossSite/playwright-report/
             tests/CrossSite/test-results/
+
+      - name: "📝 Summary"
+        if: always()
+        run: |
+          # Playwright's final counts: "  42 passed (1.2m)", "  1 failed", ...
+          counts=$(grep -oE '^ +[0-9]+ (passed|failed|flaky|skipped|interrupted|did not run).*' "$RUNNER_TEMP/playwright.txt" 2>/dev/null | sed -E 's/^ +/- /')
+          {
+            echo "### ${{ job.status == 'success' && '✅' || '❌' }} Cross-site tests (CSRF + CORS) - Playwright"
+            echo "${counts:-- Tests did not run}"
+            echo "- Report: \`cross-site-tests-report\` artifact"
+          } >> "$GITHUB_STEP_SUMMARY"

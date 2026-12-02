@@ -38,6 +38,11 @@ jobs:
             fi
           fi
           echo "openapi=$openapi" >> "$GITHUB_OUTPUT"
+          if [ "$openapi" = true ]; then
+            echo "### 🔄 openapi.yaml changed - publishing to Postman" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ⏭️ openapi.yaml unchanged since $previous - nothing to publish" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   validate:
     needs: changes
@@ -97,3 +102,7 @@ jobs:
             -H "Content-Type: application/json" \
             --data @"$RUNNER_TEMP/body.json" \
             | jq '.error // {uid: .collection.uid, name: .collection.name}'
+
+      - name: 📝 Summary
+        if: always()
+        run: echo "### ${{ job.status == 'success' && '🚀' || '❌' }} Postman collection update - $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"

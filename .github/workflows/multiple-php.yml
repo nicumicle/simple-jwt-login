@@ -38,3 +38,7 @@ jobs:
         run: |
           php -v
           find . -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+
+      - name: 📝 Summary
+        if: always()
+        run: echo "### ${{ job.status == 'success' && '✅' || '❌' }} PHP ${{ matrix.php }} syntax check" >> "$GITHUB_STEP_SUMMARY"

@@ -27,3 +27,7 @@ jobs:
 
       - name: ✅ Validate the OpenAPI spec
         run: npx --yes @redocly/cli@2.83.0 lint --extends=spec openapi/openapi.yaml
+
+      - name: 📝 Summary
+        if: always()
+        run: echo "### ${{ job.status == 'success' && '✅' || '❌' }} OpenAPI spec lint (Redocly 2.83.0)" >> "$GITHUB_STEP_SUMMARY"

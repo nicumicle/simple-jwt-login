@@ -42,10 +42,25 @@ jobs:
       run: composer install --prefer-dist --no-progress
 
     - name: Run PHPCS
+      id: phpcs
       run: vendor/bin/phpcs --no-cache --standard=.phpcs.xml.dist simple-jwt-login/ tests/ --extensions=php
 
     - name: Run PHPMD
+      id: phpmd
       run: vendor/bin/phpmd simple-jwt-login/ text phpmd.xml
 
     - name: Run phpstan on plugin
+      id: phpstan
       run: vendor/bin/phpstan analyse simple-jwt-login -c phpstan.neon --memory-limit=256M
+
+    - name: 📝 Summary
+      if: always()
+      run: |
+        {
+          echo "### ${{ job.status == 'success' && '✅' || '❌' }} Linting and static analysis - PHP 8.3"
+          echo "| Check | Result |"
+          echo "| --- | --- |"
+          echo "| PHPCS | ${{ steps.phpcs.outcome }} |"
+          echo "| PHPMD | ${{ steps.phpmd.outcome }} |"
+          echo "| PHPStan | ${{ steps.phpstan.outcome }} |"
+        } >> "$GITHUB_STEP_SUMMARY"

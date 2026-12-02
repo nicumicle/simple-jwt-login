@@ -45,7 +45,8 @@ jobs:
         run: composer install --prefer-dist --no-progress
 
       - name: PHPUnit tests
-        run: vendor/bin/phpunit --testsuite "Unit" --coverage-text --coverage-clover ./coverage.xml
+        shell: bash # enables pipefail, so tee keeps the PHPUnit exit code
+        run: vendor/bin/phpunit --testsuite "Unit" --coverage-text --coverage-clover ./coverage.xml | tee "$RUNNER_TEMP/phpunit.txt"
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5
@@ -53,3 +54,14 @@ jobs:
           files: ./coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }} # empty (fork PRs) = tokenless upload (public repo)
           fail_ci_if_error: false
+
+      - name: 📝 Summary
+        if: always()
+        run: |
+          result=$(grep -oE '(OK \([0-9]+ tests?, [0-9]+ assertions?\)|Tests: [0-9]+, Assertions: [0-9]+[,. A-Za-z0-9:]*)' "$RUNNER_TEMP/phpunit.txt" 2>/dev/null | tail -1)
+          coverage=$(grep -m1 -oE 'Lines: +[0-9.]+%' "$RUNNER_TEMP/phpunit.txt" 2>/dev/null | tr -s ' ')
+          {
+            echo "### ${{ job.status == 'success' && '✅' || '❌' }} Unit tests - PHP 8.5"
+            echo "- Result: ${result:-not run}"
+            echo "- Coverage: ${coverage:-n/a}"
+          } >> "$GITHUB_STEP_SUMMARY"

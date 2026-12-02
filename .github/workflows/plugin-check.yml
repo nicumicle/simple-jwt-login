@@ -25,3 +25,7 @@ jobs:
         with:
           build-dir: './simple-jwt-login'
           ignore-codes: 'WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound'
+
+      - name: 📝 Summary
+        if: always()
+        run: echo "### ${{ job.status == 'success' && '✅' || '⚠️' }} WordPress Plugin Check (non-blocking)" >> "$GITHUB_STEP_SUMMARY"

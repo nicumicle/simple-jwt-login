@@ -139,6 +139,7 @@ jobs:
 
       -   name: "🧪 Run the Feature tests"
           if: ${{ !inputs.openapi }}
+          shell: bash # enables pipefail, so tee keeps the PHPUnit exit code
           run: |
             cd /var/www/html
             echo "🔖 WordPress Version:  $(wp core version)"
@@ -148,7 +149,7 @@ jobs:
             echo "🧪 Running the tests..."
             # Run as www-data: PHP only opens sess_* files owned by its own uid, and the session JWT
             # tests write them for Apache (www-data) to read.
-            sudo -u www-data env SJL_SESSION_DIR=/var/lib/sjl-sessions "$(command -v php)" vendor/bin/phpunit --testsuite "Feature" --testdox --no-coverage
+            sudo -u www-data env SJL_SESSION_DIR=/var/lib/sjl-sessions "$(command -v php)" vendor/bin/phpunit --testsuite "Feature" --testdox --no-coverage | tee "$RUNNER_TEMP/phpunit.txt"
       -   name: "🔧 Setup uv"
           if: inputs.openapi
           uses: astral-sh/setup-uv@v6
@@ -164,3 +165,15 @@ jobs:
           run: |
             sudo tail -n 200 /var/log/apache2/error.log || true
             sudo tail -n 200 /var/www/html/wp-content/debug.log || true
+      -   name: "📝 Summary"
+          if: always()
+          env:
+            SUITE: ${{ inputs.openapi && 'OpenAPI tests (Schemathesis)' || 'Feature tests' }}
+          run: |
+            wp_version=$(wp core version --path=/var/www/html 2>/dev/null)
+            result=$(grep -oE '(OK \([0-9]+ tests?, [0-9]+ assertions?\)|Tests: [0-9]+, Assertions: [0-9]+[,. A-Za-z0-9:]*)' "$RUNNER_TEMP/phpunit.txt" 2>/dev/null | tail -1)
+            {
+              echo "### ${{ job.status == 'success' && '✅' || '❌' }} $SUITE - PHP ${{ matrix.php_version }}"
+              echo "- WordPress: ${wp_version:-not installed}"
+              if [ -n "$result" ]; then echo "- Result: $result"; fi
+            } >> "$GITHUB_STEP_SUMMARY"

@@ -56,3 +56,15 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --verify-tag
+
+      - name: 📝 Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ job.status == 'success' && '🚀' || '❌' }} GitHub Release $GITHUB_REF_NAME"
+            echo "- Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME"
+            if [ -s "$RUNNER_TEMP/notes.md" ]; then
+              echo ""
+              cat "$RUNNER_TEMP/notes.md"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

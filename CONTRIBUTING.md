@@ -99,8 +99,12 @@ PRs that fail CI or lack tests will not be merged.
 
 ## Reporting Bugs
 
-Use the [bug report template](https://github.com/nicumicle/simple-jwt-login/issues/new?template=bug_report.md). Include your plugin version, PHP version, and WordPress version.
+Use the [bug report template](https://github.com/nicumicle/simple-jwt-login/issues/new?template=bug_report.yml).
 
 ## Requesting Features
 
-Use the [feature request template](https://github.com/nicumicle/simple-jwt-login/issues/new?template=feature_request.md).
+Use the [feature request template](https://github.com/nicumicle/simple-jwt-login/issues/new?template=feature_request.yml).
+
+## License
+
+By submitting a pull request, you agree to license your contribution under the [GNU General Public License v3.0](LICENSE), the same license as the project.

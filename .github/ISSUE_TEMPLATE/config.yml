@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/nicumicle/simple-jwt-login/security/advisories/new
+    about: Please report security issues privately, never in a public issue.
+  - name: Ask a question
+    url: https://github.com/nicumicle/simple-jwt-login/discussions
+    about: For questions and setup help, start a discussion.
+  - name: Documentation
+    url: https://simplejwtlogin.com/docs
+    about: Configuration guides, endpoints and error codes.

@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+title: "feature: "
+labels: ["feature-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! You can also vote on [existing feature requests](https://github.com/nicumicle/simple-jwt-login/issues?q=label%3Afeature-request+is%3Aopen+sort%3Areactions-%2B1-desc) with a 👍 reaction.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      placeholder: I'm always frustrated when [...]
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What is your proposed solution?
+      placeholder: What I'd like to see happen is [...]
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What alternatives have you considered?
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, example requests, links to similar features in other tools.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the [existing issues](https://github.com/nicumicle/simple-jwt-login/issues?q=is%3Aissue) and this is not a duplicate.
+          required: true

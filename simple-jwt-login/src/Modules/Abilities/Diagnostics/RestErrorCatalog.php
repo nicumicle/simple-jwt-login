@@ -136,6 +136,7 @@ class RestErrorCatalog
             ErrorCodes::ERR_INVALID_EMAIL_FOR_RESET_PASSWORD => ['The email parameter is not a valid email address.', []],
             ErrorCodes::ERR_AUTHENTICATION_PASSWORD_HASH_NOT_ALLOWED => ['password_hash was sent but authentication with password_hash is disabled.', ['authorization.password_hash_enabled']],
             ErrorCodes::ERR_PROTECT_ENDPOINTS_INSUFFICIENT_ROLE => ['The user in the JWT lacks a role required by a protect-endpoint rule.', ['protect_endpoint.rules_url', 'protect_endpoint.rules_type', 'protect_endpoint.rules_roles']],
+            ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED => ['The user\'s role may not get a JWT: role restrictions are on and the role is listed in "deny" mode, or not listed in "allow" mode, or the user has no role on this site and users without a role are blocked; or the simple_jwt_login_user_can_authenticate filter refused it. JWTs issued earlier keep working.', ['authorization.role_restriction_enabled', 'authorization.role_restriction_mode', 'authorization.roles', 'authorization.block_no_role']],
         ];
     }
 

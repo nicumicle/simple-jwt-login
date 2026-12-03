@@ -565,6 +565,53 @@ class RegisterUserServiceTest extends TestCase
         $this->assertArrayHasKey('jwt', $result['data']);
     }
 
+    /**
+     * @return array<string, array{array, bool}>
+     */
+    public static function registerRoleRestrictionProvider(): array
+    {
+        return [
+            'restrictions off' => [[], true],
+            'role allowed'     => [['role_restriction_enabled' => true, 'roles' => ['editor']], true],
+            'role denied'      => [['role_restriction_enabled' => true, 'roles' => ['subscriber']], false],
+        ];
+    }
+
+    /**
+     * Registration succeeds either way: a restricted role only leaves the JWT out.
+     */
+    #[DataProvider('registerRoleRestrictionProvider')]
+    public function testRegisterReturnsNoJwtToARefusedRole(array $restrictions, bool $allowed)
+    {
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode([
+                '_schema_version' => 2,
+                'general'         => ['decryption_key' => '123'],
+                'authorization'   => $restrictions,
+                'register'        => ['enabled' => true, 'auth_code' => false, 'return_jwt' => true],
+            ]));
+        $this->wordPressDataMock->method('isEmail')->willReturn(true);
+        $this->wordPressDataMock->method('checkUserExistsByUsernameAndEmail')->willReturn(false);
+        $this->wordPressDataMock->method('createUser')->willReturn([]);
+        $this->wordPressDataMock->method('getUserIdFromUser')->willReturn(1);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test');
+        $this->wordPressDataMock->method('wordpressUserToArray')->willReturn([]);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['subscriber']);
+        $this->wordPressDataMock->method('createResponse')->willReturnArgument(0);
+
+        $result = (new RegisterUserService())
+            ->withRequest(['email' => 'test@test.com', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '127.0.0.1']))
+            ->withSession([])
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->makeAction();
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['id']);
+        $this->assertSame($allowed, array_key_exists('jwt', $result['data']));
+    }
+
     public function testWelcomeEmailIsSentWhenEnabled()
     {
         $wordPressDataMock = $this->createMock(WordPressDataInterface::class);

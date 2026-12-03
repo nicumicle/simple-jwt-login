@@ -122,6 +122,9 @@ class RefreshTokenService extends AuthenticateService
             throw new Exception(esc_html(__('Refresh token has been revoked.', 'simple-jwt-login')), absint(ErrorCodes::ERR_REVOKED_TOKEN));
         }
 
+        // Audited as a failed refresh by makeAction().
+        $this->validateUserRoleCanAuthenticate($user);
+
         $authSettings = $this->jwtSettings->getAuthenticationSettings();
 
         $requestPayload = [];

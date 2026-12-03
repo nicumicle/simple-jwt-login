@@ -121,6 +121,15 @@ jQuery(document).ready(
             }
         );
 
+        // Only dimmed, not disabled: disabled inputs are not submitted and would clear the saved roles.
+        var $roleRestrictionToggle = $('#simple-jwt-login #auth_role_restriction_enabled');
+        function syncRoleRestrictionFields() {
+            $('#simple-jwt-login #sjl-role-restriction-fields')
+                .toggleClass('is-disabled', !$roleRestrictionToggle.is(':checked'));
+        }
+        $roleRestrictionToggle.on('change', syncRoleRestrictionFields);
+        syncRoleRestrictionFields();
+
         var $payloadCheckboxes = $('#authentication_payload_data input[type="checkbox"][name="jwt_payload[]"]');
         var $checkAll = $('#sjl-payload-check-all');
 

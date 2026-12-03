@@ -49,6 +49,7 @@ class SimpleJWTLoginHooks
     const AUDIT_2FA_VERIFY_FAILED     = 'simple_jwt_login_audit_2fa_verify_failed';
     const HOOK_RESPONSE_2FA_CHALLENGE = 'simple_jwt_login_response_2fa_challenge';
     const HOOK_RESPONSE_2FA_VERIFY    = 'simple_jwt_login_response_2fa_verify';
+    const HOOK_USER_CAN_AUTHENTICATE  = 'simple_jwt_login_user_can_authenticate';
 
     /**
      * @return array[]
@@ -297,6 +298,19 @@ class SimpleJWTLoginHooks
                 'return' => 'array $response',
                 'description' => __(
                     'Allows customization of the two-factor verify endpoint response.',
+                    'simple-jwt-login'
+                ),
+            ],
+            [
+                'name' => self::HOOK_USER_CAN_AUTHENTICATE,
+                'type' => self::HOOK_TYPE_FILTER,
+                'parameters' => [
+                    'bool $allowed',
+                    'WP_User $user'
+                ],
+                'return' => 'bool $allowed',
+                'description' => __(
+                    'Decides if a user may get a new JWT, after the role restrictions of the Authentication settings. Return false to refuse the JWT, or true to allow it.',
                     'simple-jwt-login'
                 ),
             ],

@@ -7,6 +7,7 @@ use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Helpers\Jwt\JwtAudience;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
@@ -168,7 +169,10 @@ class RegisterUserService extends BaseService implements ServiceInterface
 
         $userArray['roles'] = $this->wordPressData->getUserRoles($user);
 
-        if ($registerSettings->isJwtEnabled()) {
+        // Registration succeeded: a restricted role only leaves the JWT out of the response.
+        if ($registerSettings->isJwtEnabled()
+            && UserRoleRestriction::canAuthenticate($this->jwtSettings, $this->wordPressData, $user)
+        ) {
             $payload = $this->initPayload($user);
 
             $userArray['jwt'] = $this->getJwtWrapper()->encode(

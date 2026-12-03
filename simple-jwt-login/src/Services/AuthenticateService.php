@@ -396,6 +396,21 @@ class AuthenticateService extends BaseService implements ServiceInterface
             );
         }
 
+        // After the password check (no account enumeration), before any 2FA challenge.
+        try {
+            $this->validateUserRoleCanAuthenticate($user);
+        } catch (Exception $exception) {
+            if ($auditLogSettings->isAuditEventEnabled(AuditEvents::AUTH_LOGIN_FAILED)) {
+                $this->wordPressData->doAction(
+                    SimpleJWTLoginHooks::AUDIT_AUTH_LOGIN_FAILED,
+                    $userId,
+                    $userEmail,
+                    $exception->getMessage()
+                );
+            }
+            throw $exception;
+        }
+
         $challengeResponse = $this->handleTwoFactorChallenge($user);
         if ($challengeResponse !== null) {
             return $challengeResponse;

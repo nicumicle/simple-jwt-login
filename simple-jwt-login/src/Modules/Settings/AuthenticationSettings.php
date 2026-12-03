@@ -15,6 +15,10 @@ class AuthenticationSettings extends BaseSettings implements SettingsInterface
     const JWT_PAYLOAD_PARAM_ISS = 'iss';
     const JWT_PAYLOAD_PARAM_JTI = 'jti';
 
+    const ROLE_RESTRICTION_MODE_ALLOW = 'allow';
+    const ROLE_RESTRICTION_MODE_DENY = 'deny';
+    const ROLE_MAX_LENGTH = 64;
+
     /**
      * @var string[]
      */
@@ -53,7 +57,64 @@ class AuthenticationSettings extends BaseSettings implements SettingsInterface
             [null, 'revoke_auth_code',       null, 'revoke_requires_auth_code',   self::SETTINGS_TYPE_BOL],
             ['custom_claims', 'payload', null, 'custom_claims_payload',           self::SETTINGS_TYPE_ARRAY],
             ['custom_claims', 'header',  null, 'custom_claims_header',            self::SETTINGS_TYPE_ARRAY],
+            [null, 'role_restriction_enabled', null, 'auth_role_restriction_enabled', self::SETTINGS_TYPE_BOL],
+            [null, 'role_restriction_mode',  null, 'auth_role_restriction_mode',  self::SETTINGS_TYPE_STRING],
+            [null, 'roles',                  null, 'auth_roles',                  self::SETTINGS_TYPE_ARRAY],
+            [null, 'block_no_role',          null, 'auth_block_no_role',          self::SETTINGS_TYPE_BOL],
         ];
+    }
+
+    /**
+     * The checked roles and the "Other roles" text field are saved as one list.
+     *
+     * @return void
+     */
+    public function initSettingsFromPost()
+    {
+        parent::initSettingsFromPost();
+
+        $otherRoles = isset($this->post['auth_other_roles']) && is_string($this->post['auth_other_roles'])
+            ? explode(',', $this->wordPressData->sanitizeTextField($this->post['auth_other_roles']))
+            : [];
+        $this->settings['roles'] = self::normalizeRoles(array_merge((array) $this->settings['roles'], $otherRoles));
+    }
+
+    /**
+     * Trimmed, non-empty, unique role strings.
+     *
+     * @param array $roles
+     * @return string[]
+     */
+    private static function normalizeRoles(array $roles)
+    {
+        $result = [];
+        foreach ($roles as $role) {
+            if (!is_string($role) || trim($role) === '') {
+                continue;
+            }
+            $result[] = trim($role);
+        }
+
+        return array_values(array_unique($result));
+    }
+
+    /**
+     * WordPress accepts almost any role name (add_role), so only what breaks the
+     * comma-separated "Other roles" field or HTML is refused.
+     *
+     * @param mixed $role
+     * @return bool
+     */
+    private static function isValidRole($role)
+    {
+        if (!is_string($role)) {
+            return false;
+        }
+        $role = trim($role);
+
+        return $role !== ''
+            && strlen($role) <= self::ROLE_MAX_LENGTH
+            && preg_match('/[\x00-\x1F\x7F,<>"\']/', $role) !== 1;
     }
 
     /**
@@ -71,6 +132,7 @@ class AuthenticationSettings extends BaseSettings implements SettingsInterface
             self::$protectedHeaderKeys,
             SettingsErrors::ERR_AUTHENTICATION_CUSTOM_CLAIM_PROTECTED_HEADER
         );
+        $this->validateRoleRestrictions();
 
         if (!isset($this->post['allow_authentication'])) {
             return;
@@ -192,6 +254,100 @@ class AuthenticationSettings extends BaseSettings implements SettingsInterface
                 );
             }
         }
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function validateRoleRestrictions()
+    {
+        if (isset($this->post['auth_role_restriction_mode'])
+            && !in_array(
+                $this->post['auth_role_restriction_mode'],
+                [self::ROLE_RESTRICTION_MODE_ALLOW, self::ROLE_RESTRICTION_MODE_DENY],
+                true
+            )
+        ) {
+            throw new Exception(
+                esc_html__('The role restriction mode must be "allow" or "deny".', 'simple-jwt-login'),
+                absint($this->settingsErrors->generateCode(
+                    SettingsErrors::PREFIX_AUTHENTICATION,
+                    SettingsErrors::ERR_AUTHENTICATION_INVALID_ROLE_MODE
+                ))
+            );
+        }
+
+        $roles = isset($this->post['auth_roles']) ? $this->post['auth_roles'] : [];
+        $roles = is_array($roles) ? $roles : [null];
+        if (isset($this->post['auth_other_roles'])) {
+            $otherRoles = $this->post['auth_other_roles'];
+            $otherRoles = is_string($otherRoles) ? explode(',', $otherRoles) : [null];
+            // Empty entries of the comma-separated field ("a, ,b") are just dropped.
+            $roles = array_merge($roles, array_filter($otherRoles, function ($role) {
+                return !is_string($role) || trim($role) !== '';
+            }));
+        }
+        foreach ($roles as $role) {
+            if (self::isValidRole($role)) {
+                continue;
+            }
+            throw new Exception(
+                esc_html(sprintf(
+                    /* translators: %d: maximum length of a role name */
+                    __('Role restrictions must be role names of at most %d characters, without commas, quotes or < >.', 'simple-jwt-login'),
+                    self::ROLE_MAX_LENGTH
+                )),
+                absint($this->settingsErrors->generateCode(
+                    SettingsErrors::PREFIX_AUTHENTICATION,
+                    SettingsErrors::ERR_AUTHENTICATION_INVALID_ROLES
+                ))
+            );
+        }
+    }
+
+    /**
+     * Master switch: when off, every other role restriction setting is ignored.
+     *
+     * @return bool
+     */
+    public function isRoleRestrictionEnabled()
+    {
+        return !empty($this->settings['role_restriction_enabled']);
+    }
+
+    /**
+     * "allow" = only the listed roles get a JWT, "deny" (default) = the listed roles do not.
+     *
+     * @return string
+     */
+    public function getRoleRestrictionMode()
+    {
+        return isset($this->settings['role_restriction_mode'])
+            && $this->settings['role_restriction_mode'] === self::ROLE_RESTRICTION_MODE_ALLOW
+            ? self::ROLE_RESTRICTION_MODE_ALLOW
+            : self::ROLE_RESTRICTION_MODE_DENY;
+    }
+
+    /**
+     * The roles the mode applies to (exact, case-sensitive role names).
+     *
+     * @return string[]
+     */
+    public function getRestrictedRoles()
+    {
+        return isset($this->settings['roles']) && is_array($this->settings['roles'])
+            ? self::normalizeRoles($this->settings['roles'])
+            : [];
+    }
+
+    /**
+     * Whether users without a role on this site are refused a JWT.
+     *
+     * @return bool
+     */
+    public function isNoRoleBlocked()
+    {
+        return !empty($this->settings['block_no_role']);
     }
 
     /**

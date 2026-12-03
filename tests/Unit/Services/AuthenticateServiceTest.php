@@ -942,6 +942,83 @@ class AuthenticateServiceTest extends TestCase
     /**
      * The flat legacy format drops `integrations`, so 2FA needs the nested format.
      */
+    /**
+     * @return array<string, array{bool, int}>
+     */
+    public static function blockedRoleProvider(): array
+    {
+        return [
+            'wrong password is reported before the role' => [false, ErrorCodes::ERR_AUTHENTICATION_WRONG_CREDENTIALS],
+            'right password, blocked role'               => [true, ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED],
+        ];
+    }
+
+    /**
+     * The role is checked after the password (no account enumeration) and before the 2FA challenge.
+     */
+    #[DataProvider('blockedRoleProvider')]
+    public function testBlockedRoleGetsNoJwtNorTwoFactorChallenge(bool $passwordMatches, int $expectedCode): void
+    {
+        $settings = json_decode(self::settingsWithTwoFactorEnabled(), true);
+        $settings['authorization']['role_restriction_enabled'] = true;
+        $settings['authorization']['roles'] = ['disabled'];
+        $settings['audit_log'] = ['enabled' => true, 'enabled_events' => ['auth.login.failed']];
+
+        $wordPressData = $this->createMock(WordPressDataInterface::class);
+        $wordPressData->method('getOptionFromDatabase')->willReturn(json_encode($settings));
+        $wordPressData->method('getUserByUserLogin')->willReturn('user');
+        $wordPressData->method('checkPassword')->willReturn($passwordMatches);
+        $wordPressData->method('getUserProperty')->willReturnCallback(function () {
+            return func_get_arg(1) === 'ID' ? 7 : 'blocked@example.com';
+        });
+        $wordPressData->method('getUserRoles')->willReturn(['disabled']);
+        $wordPressData->expects($this->once())
+            ->method('doAction')
+            ->with(
+                SimpleJWTLoginHooks::AUDIT_AUTH_LOGIN_FAILED,
+                7,
+                'blocked@example.com',
+                $passwordMatches ? 'This user is not allowed to authenticate.' : 'Wrong user credentials.'
+            );
+
+        $bridge = $this->createMock(\SimpleJWTLogin\Services\Integrations\TwoFactor\TwoFactorBridge::class);
+        $bridge->method('isAvailable')->willReturn(true);
+        $bridge->method('isUserUsing2FA')->willReturn(true);
+        $bridge->expects($this->never())->method('createNonce');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode($expectedCode);
+
+        (new AuthenticateService())
+            ->withRequest(['username' => 'blocked', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([]))
+            ->withSettings(new SimpleJWTLoginSettings($wordPressData))
+            ->withRefreshTokenRepository($this->refreshTokenRepoMock)
+            ->withTwoFactorBridge($bridge)
+            ->makeAction();
+    }
+
+    public function testRoleRestrictionsAreOffByDefault(): void
+    {
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode(['allow_authentication' => 1]));
+        $this->wordPressDataMock->method('getUserByUserLogin')->willReturn('user');
+        $this->wordPressDataMock->method('checkPassword')->willReturn(true);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn([]);
+        $this->wordPressDataMock->method('createResponse')->willReturnArgument(0);
+
+        $result = (new AuthenticateService())
+            ->withRequest(['username' => 'no-role', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([]))
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->withRefreshTokenRepository($this->refreshTokenRepoMock)
+            ->makeAction();
+
+        $this->assertNotEmpty($result['data']['jwt']);
+    }
+
     private static function settingsWithTwoFactorEnabled(): string
     {
         $settings = json_decode(

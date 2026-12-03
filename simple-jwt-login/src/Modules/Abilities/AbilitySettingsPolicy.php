@@ -36,6 +36,10 @@ class AbilitySettingsPolicy
         'register.new_user_profile',
         'register.allowed_user_meta',
         'auth_codes.codes.*.role',
+        'authorization.role_restriction_enabled',
+        'authorization.role_restriction_mode',
+        'authorization.roles',
+        'authorization.block_no_role',
     );
 
     /**

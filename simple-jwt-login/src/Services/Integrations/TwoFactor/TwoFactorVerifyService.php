@@ -132,6 +132,21 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
         // One use only: otherwise the same interim JWT and code could mint more JWTs.
         $bridge->deleteNonce($userId);
 
+        try {
+            // The role may have changed since the challenge was issued.
+            $this->validateUserRoleCanAuthenticate($user);
+        } catch (Exception $exception) {
+            if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_2FA_VERIFY_FAILED)) {
+                $this->wordPressData->doAction(
+                    SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED,
+                    $userId,
+                    $userEmail,
+                    $exception->getMessage()
+                );
+            }
+            throw $exception;
+        }
+
         $payload = $this->applyPayloadHook(
             self::generatePayload([], $this->wordPressData, $this->jwtSettings, $user)
         );

@@ -5,6 +5,7 @@ namespace SimpleJWTLogin\Services\Oauth;
 use Exception;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Libraries\ServerCall;
 use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
@@ -500,6 +501,20 @@ abstract class AbstractOauth extends BaseOauth implements OauthInterface
         }
         if (empty($user)) {
             $user = $this->createUser($email);
+        }
+
+        try {
+            UserRoleRestriction::assertCanAuthenticate($this->settings, $this->wordPressData, $user);
+        } catch (Exception $exception) {
+            if ($this->settings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_OAUTH_FAILED)) {
+                $this->wordPressData->doAction(
+                    SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED,
+                    $this->wordPressData->getUserProperty($user, 'ID'),
+                    $this->wordPressData->getUserProperty($user, 'user_email'),
+                    $exception->getMessage()
+                );
+            }
+            throw $exception;
         }
 
         $challenge = $this->handleTwoFactorChallengeForOauth($user);

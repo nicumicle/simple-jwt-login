@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### New
+- Authentication role restrictions: stop users with some roles, or with no role on the site, from getting a new JWT on `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint. On the Authentication tab, turn on "Enable role restrictions", choose Allow (only the checked roles get a JWT) or Deny (the checked roles do not), check the roles (or type roles not registered on the site), and optionally block users with no role; off by default. A refused user gets HTTP 403 with error code 134. Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working. The new `simple_jwt_login_user_can_authenticate` filter can override the decision.
+
 ## 4.3.1 (02 December 2026)
 
 ### New

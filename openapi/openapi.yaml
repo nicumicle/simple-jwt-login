@@ -499,7 +499,11 @@ paths:
                       jwt:
                         type: string
                         nullable: true
-                        description: Only present when "Generate JWT on register" is enabled.
+                        description: |
+                          Only present when "Generate JWT on register" is enabled and the new
+                          user's role may get a JWT. When the role restrictions of the
+                          Authentication settings refuse the role, the user is still registered
+                          and `jwt` is left out.
                         example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
         '302':
           description: |
@@ -1160,15 +1164,29 @@ paths:
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The client IP address is not on the allow-list configured in the plugin
               settings (`error_code` 41).
+            - The credentials are correct, but role restrictions are on and the user's role may
+              not get a JWT: in "deny" mode the role is listed, in "allow" mode it is not, or the
+              user has no role on the site and users without a role are blocked (`error_code` 134).
+              Checked before any Two-Factor challenge.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResponseError'
-              example:
-                success: false
-                data:
-                  message: "Authentication is not enabled."
-                  error_code: 45
+              examples:
+                authenticationDisabled:
+                  summary: Authentication is disabled
+                  value:
+                    success: false
+                    data:
+                      message: "Authentication is not enabled."
+                      error_code: 45
+                roleNotAllowed:
+                  summary: The user's role may not get a JWT
+                  value:
+                    success: false
+                    data:
+                      message: "This user is not allowed to authenticate."
+                      error_code: 134
         '422':
           description: |
             Unprocessable entity. One of:
@@ -1298,6 +1316,8 @@ paths:
             - The refresh-token feature is disabled in the plugin settings (`error_code` 81).
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The client IP address is not on the allow-list (`error_code` 41).
+            - The user's role may no longer get a JWT (role restrictions of the
+              Authentication settings, `error_code` 134). The refresh token is not used up.
           content:
             application/json:
               schema:
@@ -1985,6 +2005,8 @@ paths:
             Forbidden. One of:
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The Two-Factor Authentication plugin is not active (`error_code` 105).
+            - The user's role may not get a JWT (role restrictions of the Authentication
+              settings, `error_code` 134). The interim JWT is used up.
           content:
             application/json:
               schema:
@@ -2314,6 +2336,8 @@ paths:
             - The requested OAuth provider is not enabled in the plugin settings (`error_code` 70).
             - The account email is not verified, for Auth0 (`error_code` 111), GitHub (`error_code` 112),
               Google `id_token` (`error_code` 119).
+            - The user's role may not get a JWT (role restrictions of the Authentication
+              settings, `error_code` 134). Checked before any Two-Factor challenge.
           content:
             application/json:
               schema:

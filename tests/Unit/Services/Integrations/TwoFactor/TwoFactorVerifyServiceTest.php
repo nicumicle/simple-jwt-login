@@ -262,6 +262,48 @@ class TwoFactorVerifyServiceTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * The final JWT after 2FA follows the role restrictions too, and the interim JWT is used up.
+     */
+    public function testBlockedRoleGetsNoFinalJwt(): void
+    {
+        $this->bridgeMock = $this->createMock(TwoFactorBridge::class);
+        $this->bridgeMock->method('isAvailable')->willReturn(true);
+        $this->bridgeMock->method('isRateLimited')->willReturn(false);
+        $this->bridgeMock->method('verifyNonce')->willReturn(true);
+        $this->bridgeMock->expects($this->once())->method('deleteNonce')->with(42);
+
+        $this->wordPressDataMock->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 2,
+            'general'         => ['decryption_key' => self::$jwtSecret],
+            'authorization'   => ['enabled' => 1, 'role_restriction_enabled' => true, 'roles' => ['disabled']],
+        ]));
+        $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user');
+        $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test@test.com');
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['disabled']);
+
+        $service = new class extends TwoFactorVerifyService {
+            protected function verifyCodeForProvider($providerClass, $user, $code, $userId)
+            {
+                unset($providerClass, $user, $code, $userId);
+                return true;
+            }
+        };
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode(ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED);
+
+        $service
+            ->withRequest(['JWT' => $this->makeInterimJwt(), 'code' => '123456'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([]))
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->withRefreshTokenRepository($this->refreshTokenRepoMock)
+            ->withTwoFactorBridge($this->bridgeMock)
+            ->makeAction();
+    }
+
     public function testJwtPayloadActionHookCannotOverwriteReservedClaims(): void
     {
         /** @var array|null $capturedResponse */

@@ -95,6 +95,8 @@ class StatusCodeHelper
         ErrorCodes::ERR_API_KEY_UNAUTHORIZED,
         // Endpoint role restriction
         ErrorCodes::ERR_PROTECT_ENDPOINTS_INSUFFICIENT_ROLE,
+        // The user's role may not get a JWT
+        ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED,
         // Revoked token management is administrator only
         ErrorCodes::ERR_REVOKED_TOKEN_UNAUTHORIZED,
         // OAuth account email not verified

@@ -724,4 +724,68 @@ class RefreshTokenServiceTest extends TestCase
             ],
         ];
     }
+
+    /**
+     * @return array<string, array{array, bool}>
+     */
+    public static function roleRestrictionProvider(): array
+    {
+        return [
+            'deny mode, role listed'      => [['role_restriction_enabled' => true, 'roles' => ['disabled']], false],
+            'allow mode, role not listed' => [
+                ['role_restriction_enabled' => true, 'role_restriction_mode' => 'allow', 'roles' => ['editor']],
+                false,
+            ],
+            'restrictions off'            => [['role_restriction_enabled' => false, 'roles' => ['disabled']], true],
+        ];
+    }
+
+    /**
+     * A refused role gets no new JWT, and its refresh token is not used up.
+     */
+    #[DataProvider('roleRestrictionProvider')]
+    public function testRoleRestrictionsApplyOnRefresh(array $restrictions, bool $accepted): void
+    {
+        $tokenData          = new stdClass();
+        $tokenData->user_id = 1;
+
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode([
+                '_schema_version' => 2,
+                'general'         => ['decryption_key' => 'test-secret'],
+                'authorization'   => array_merge([
+                    'enabled'               => true,
+                    'refresh_token_enabled' => true,
+                    'auth_code'             => false,
+                ], $restrictions),
+            ]));
+        $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user-object');
+        $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['disabled']);
+        $this->wordPressDataMock->method('createResponse')->willReturn(true);
+        $refreshTokenRepo = $this->createMock(RefreshTokenRepositoryInterface::class);
+        $refreshTokenRepo->method('getByToken')->willReturn($tokenData);
+        $refreshTokenRepo->method('insert')->willReturn(true);
+        $refreshTokenRepo->expects($accepted ? $this->once() : $this->never())
+            ->method('deleteByToken')->willReturn(true);
+
+        if (!$accepted) {
+            $this->expectException(Exception::class);
+            $this->expectExceptionCode(ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED);
+        }
+
+        $result = (new RefreshTokenService())
+            ->withRequest(['refresh_token' => 'valid-refresh-token'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([
+                'REQUEST_METHOD' => 'POST',
+                'REMOTE_ADDR' => '127.0.0.1',
+            ]))
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->withRefreshTokenRepository($refreshTokenRepo)
+            ->withRevokedTokenRepository($this->revokedTokenRepoMock)
+            ->makeAction();
+
+        $this->assertTrue($result);
+    }
 }

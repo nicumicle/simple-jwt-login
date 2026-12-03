@@ -303,6 +303,13 @@ if (!function_exists('sanitize_text_field')) {
         return $value;
     }
 }
+
+if (!function_exists('translate_user_role')) {
+    function translate_user_role($name)
+    {
+        return $name;
+    }
+}
 if (!function_exists('wp_delete_user')) {
     function wp_delete_user($value)
     {

@@ -5,11 +5,15 @@ namespace SimpleJwtLoginTests\Unit\Services\Oauth;
 use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Modules\Settings\AuditLogSettings;
+use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
+use SimpleJWTLogin\Modules\Settings\HooksSettings;
 use SimpleJWTLogin\Modules\Settings\IntegrationsSettings;
 use SimpleJWTLogin\Modules\Settings\RegisterSettings;
 use SimpleJWTLogin\Modules\Settings\ThirdParty\TwoFactorSettings;
+use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\Wordpress\Repository as WordPressDataInterface;
 
@@ -140,6 +144,44 @@ class AbstractOauthTest extends TestCase
 
         $this->expectException(Exception::class);
         $this->expectExceptionCode(9002);
+        $oauth->call();
+    }
+
+    public function testCallWithTokenRefusesAJwtToABlockedRole()
+    {
+        $authSettings = $this->createStub(AuthenticationSettings::class);
+        $authSettings->method('isRoleRestrictionEnabled')->willReturn(true);
+        $authSettings->method('getRoleRestrictionMode')->willReturn(AuthenticationSettings::ROLE_RESTRICTION_MODE_DENY);
+        $authSettings->method('getRestrictedRoles')->willReturn(['disabled']);
+        $hooksSettings = $this->createStub(HooksSettings::class);
+        $hooksSettings->method('isHookEnabled')->willReturn(false);
+        $auditLogSettings = $this->createStub(AuditLogSettings::class);
+        $auditLogSettings->method('isAuditEventEnabled')->willReturn(true);
+        $settings = $this->createStub(SimpleJWTLoginSettings::class);
+        $settings->method('getAuthenticationSettings')->willReturn($authSettings);
+        $settings->method('getHooksSettings')->willReturn($hooksSettings);
+        $settings->method('getAuditLogSettings')->willReturn($auditLogSettings);
+
+        $wpData = $this->createMock(WordPressDataInterface::class);
+        $wpData->method('sanitizeTextField')->willReturnArgument(0);
+        $wpData->method('getUserDetailsByEmail')->willReturn('user');
+        $wpData->method('getUserRoles')->willReturn(['disabled']);
+        $wpData->method('getUserProperty')->willReturnCallback(function () {
+            return func_get_arg(1) === 'ID' ? 5 : 'user@example.com';
+        });
+        $wpData->expects($this->once())
+            ->method('doAction')
+            ->with(
+                SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED,
+                5,
+                'user@example.com',
+                'This user is not allowed to authenticate.'
+            );
+
+        $oauth = new ConcreteOauth(['access_token' => 'tok'], 'POST', $settings, $wpData);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode(ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED);
         $oauth->call();
     }
 

@@ -10,6 +10,7 @@ use SimpleJWTLogin\Helpers\Jwt\JwtAudience;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\JwtLoginBy;
 use SimpleJWTLogin\Helpers\Jwt\PasswordChangeCutoff;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Helpers\JwtPayloadHelper;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Jwt\JwtInterface;
@@ -405,6 +406,18 @@ abstract class BaseService
         }
 
         return array_values(array_diff($corsSettings->getAllowedOrigins(), ['*']));
+    }
+
+    /**
+     * Refuse a new JWT to users whose role is restricted in the Authentication settings.
+     *
+     * @param \WP_User $user
+     * @return void
+     * @throws Exception
+     */
+    protected function validateUserRoleCanAuthenticate($user)
+    {
+        UserRoleRestriction::assertCanAuthenticate($this->jwtSettings, $this->wordPressData, $user);
     }
 
     /**

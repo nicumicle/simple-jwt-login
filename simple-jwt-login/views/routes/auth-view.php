@@ -185,6 +185,113 @@ if (! defined('ABSPATH')) {
     </div>
 </div>
 
+<?php
+$roleAuthSettings = $jwtSettings->getAuthenticationSettings();
+$roleNames        = $jwtSettings->getWordPressData()->getRoleNames();
+$restrictedRoles  = $roleAuthSettings->getRestrictedRoles();
+// Saved roles that are not registered on this site go to the "Other roles" field.
+$otherRoles       = array_diff($restrictedRoles, array_map('strval', array_keys($roleNames)));
+$roleModeOptions  = [
+    AuthenticationSettings::ROLE_RESTRICTION_MODE_ALLOW => __('Allow: only the checked roles can get a JWT', 'simple-jwt-login'),
+    AuthenticationSettings::ROLE_RESTRICTION_MODE_DENY  => __('Deny: the checked roles cannot get a JWT', 'simple-jwt-login'),
+];
+?>
+<div class="sjl-gen-card">
+    <div class="sjl-gen-card-header">
+        <span class="dashicons dashicons-groups"></span>
+        <div>
+            <h3 class="sjl-gen-card-title"><?php echo esc_html__('Role restrictions', 'simple-jwt-login'); ?></h3>
+            <p class="sjl-gen-card-desc">
+                <?php echo esc_html__('Stop users with some roles from getting a new JWT on /auth, /auth/refresh, two-factor verify and OAuth. Registration still works, without a JWT in the response. JWTs issued earlier keep working until they expire or are revoked.', 'simple-jwt-login'); ?>
+            </p>
+        </div>
+    </div>
+    <div class="sjl-gen-card-body">
+        <div class="sjl-gen-feature-toggle">
+            <div class="sjl-gen-feature-toggle-check">
+                <input type="hidden" name="auth_role_restriction_enabled" value="0" />
+                <input type="checkbox" name="auth_role_restriction_enabled" id="auth_role_restriction_enabled" value="1"
+                    <?php echo $roleAuthSettings->isRoleRestrictionEnabled() ? esc_html('checked="checked"') : ''; ?>
+                />
+            </div>
+            <div class="sjl-gen-feature-toggle-text">
+                <label for="auth_role_restriction_enabled" class="sjl-gen-feature-label">
+                    <?php echo esc_html__('Enable role restrictions', 'simple-jwt-login'); ?>
+                </label>
+                <p class="sjl-gen-feature-desc">
+                    <?php echo esc_html__('When off, the settings below are ignored.', 'simple-jwt-login'); ?>
+                </p>
+            </div>
+        </div>
+
+        <div id="sjl-role-restriction-fields" class="sjl-role-restriction-fields">
+            <div class="sjl-role-restriction">
+                <label class="sjl-gen-feature-label" for="auth_role_restriction_mode">
+                    <?php echo esc_html__('Mode', 'simple-jwt-login'); ?>
+                </label>
+                <select class="form-control sjl-role-mode-select" name="auth_role_restriction_mode" id="auth_role_restriction_mode">
+                    <?php foreach ($roleModeOptions as $modeValue => $modeLabel) { ?>
+                        <option value="<?php echo esc_attr($modeValue); ?>"
+                            <?php echo $roleAuthSettings->getRoleRestrictionMode() === $modeValue ? 'selected' : ''; ?>
+                        ><?php echo esc_html($modeLabel); ?></option>
+                    <?php } ?>
+                </select>
+                <p class="sjl-gen-feature-desc">
+                    <?php echo esc_html__('With no role checked and no other roles, nobody is restricted, in both modes.', 'simple-jwt-login'); ?>
+                </p>
+            </div>
+
+            <div class="sjl-role-restriction">
+                <span class="sjl-gen-feature-label"><?php echo esc_html__('Roles', 'simple-jwt-login'); ?></span>
+                <div class="sjl-role-grid">
+                    <?php foreach ($roleNames as $roleSlug => $roleName) { ?>
+                        <label class="sjl-role-card" title="<?php echo esc_attr($roleSlug); ?>">
+                            <input type="checkbox" class="sjl-role-card-check" name="auth_roles[]"
+                                value="<?php echo esc_attr($roleSlug); ?>"
+                                <?php echo in_array((string) $roleSlug, $restrictedRoles, true) ? 'checked' : ''; ?>
+                            />
+                            <span class="sjl-role-card-text">
+                                <span class="sjl-role-card-name"><?php echo esc_html(translate_user_role($roleName)); ?></span>
+                                <span class="sjl-role-card-slug"><?php echo esc_html($roleSlug); ?></span>
+                            </span>
+                        </label>
+                    <?php } ?>
+                </div>
+            </div>
+
+            <div class="sjl-role-restriction">
+                <label class="sjl-gen-feature-label" for="auth_other_roles">
+                    <?php echo esc_html__('Other roles', 'simple-jwt-login'); ?>
+                </label>
+                <input type="text" class="form-control sjl-role-other-input" name="auth_other_roles" id="auth_other_roles"
+                    value="<?php echo esc_attr(implode(', ', $otherRoles)); ?>"
+                    placeholder="<?php echo esc_attr__('for example: disabled, pending_member', 'simple-jwt-login'); ?>"
+                />
+                <p class="sjl-gen-feature-desc">
+                    <?php echo esc_html__('Comma-separated role names that are not registered on this site yet, for example roles added later or by another plugin. Names are matched exactly (case-sensitive).', 'simple-jwt-login'); ?>
+                </p>
+            </div>
+
+            <div class="sjl-gen-feature-toggle">
+                <div class="sjl-gen-feature-toggle-check">
+                    <input type="hidden" name="auth_block_no_role" value="0" />
+                    <input type="checkbox" name="auth_block_no_role" id="auth_block_no_role" value="1"
+                        <?php echo $roleAuthSettings->isNoRoleBlocked() ? esc_html('checked="checked"') : ''; ?>
+                    />
+                </div>
+                <div class="sjl-gen-feature-toggle-text">
+                    <label for="auth_block_no_role" class="sjl-gen-feature-label">
+                        <?php echo esc_html__('Block users with no role', 'simple-jwt-login'); ?>
+                    </label>
+                    <p class="sjl-gen-feature-desc">
+                        <?php echo esc_html__('Users with "No role for this site" never get a JWT. On multisite this means no role on this site, even when the user has roles on other sites.', 'simple-jwt-login'); ?>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="sjl-gen-card">
     <div class="sjl-gen-card-header">
         <span class="dashicons dashicons-editor-code"></span>

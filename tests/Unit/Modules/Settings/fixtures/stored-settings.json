@@ -81,6 +81,10 @@
         "refresh_auth_code": false,
         "validate_auth_code": false,
         "revoke_auth_code": false,
+        "role_restriction_enabled": false,
+        "role_restriction_mode": "deny",
+        "roles": [],
+        "block_no_role": false,
         "custom_claims": {
             "payload": [],
             "header": []

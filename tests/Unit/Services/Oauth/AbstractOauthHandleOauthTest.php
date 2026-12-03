@@ -10,6 +10,7 @@ use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
 use SimpleJWTLogin\Modules\Settings\HooksSettings;
 use SimpleJWTLogin\Modules\Settings\IntegrationsSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\RegisterSettings;
 use SimpleJWTLogin\Modules\Settings\ThirdParty\TwoFactorSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
@@ -48,9 +49,10 @@ class AbstractOauthHandleOauthTest extends TestCase
         $this->settings->method('getIntegrationsSettings')->willReturn($integrationsSettings);
         $this->settings->method('getAuditLogSettings')->willReturn($auditLogSettings);
         $this->settings->method('getRegisterSettings')->willReturn($this->makeRegisterSettingsStub());
-        // Role restrictions off.
+        // Permissions off.
         $this->settings->method('getAuthenticationSettings')->willReturn(new AuthenticationSettings());
         $this->settings->method('getHooksSettings')->willReturn(new HooksSettings());
+        $this->settings->method('getPermissionsSettings')->willReturn(new PermissionsSettings());
         $this->settings->method('generateExampleLink')
             ->willReturn('http://localhost/wp-json/simple-jwt-login/v1/oauth/token?provider=testprovider');
     }
@@ -319,6 +321,7 @@ class AbstractOauthHandleOauthTest extends TestCase
         $settings->method('getRegisterSettings')->willReturn($this->makeRegisterSettingsStub());
         $settings->method('getAuthenticationSettings')->willReturn(new AuthenticationSettings());
         $settings->method('getHooksSettings')->willReturn(new HooksSettings());
+        $settings->method('getPermissionsSettings')->willReturn(new PermissionsSettings());
         $settings->method('generateExampleLink')
             ->willReturn('http://localhost/wp-json/simple-jwt-login/v1/oauth/token?provider=testprovider');
 

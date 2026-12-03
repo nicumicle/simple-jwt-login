@@ -6,11 +6,19 @@ use Exception;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 
 class DeleteUserService extends BaseService implements ServiceInterface
 {
+    /**
+     * [user id, email] while the permission check runs, for the audit row of a refusal.
+     *
+     * @var array
+     */
+    private $refusedUser = [null, null];
+
     /**
      * @return mixed|\WP_REST_Response
      * @throws Exception
@@ -24,8 +32,8 @@ class DeleteUserService extends BaseService implements ServiceInterface
             if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_DELETE_USER_FAILED)) {
                 $this->wordPressData->doAction(
                     SimpleJWTLoginHooks::AUDIT_AUTH_DELETE_USER_FAILED,
-                    null,
-                    null,
+                    $this->refusedUser[0],
+                    $this->refusedUser[1],
                     $exception->getMessage()
                 );
             }
@@ -84,6 +92,10 @@ class DeleteUserService extends BaseService implements ServiceInterface
         $userEmail = (string) $this->wordPressData->getUserProperty($user, 'user_email');
 
         $this->validateJwtRevoked($userId, $this->jwt);
+        // Security > Permissions: the refusal is audited with the user, the other failures stay anonymous.
+        $this->refusedUser = [$userId, $userEmail];
+        $this->validateUserCan(PermissionsSettings::ACTION_DELETE_USER, $user);
+        $this->refusedUser = [null, null];
 
         $this->tokenRepository->deleteByUserId($userId);
         $this->revokedTokenRepo->deleteByUserId($userId);

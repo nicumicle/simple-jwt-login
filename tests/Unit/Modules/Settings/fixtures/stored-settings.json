@@ -81,10 +81,6 @@
         "refresh_auth_code": false,
         "validate_auth_code": false,
         "revoke_auth_code": false,
-        "role_restriction_enabled": false,
-        "role_restriction_mode": "deny",
-        "roles": [],
-        "block_no_role": false,
         "custom_claims": {
             "payload": [],
             "header": []
@@ -245,5 +241,15 @@
     },
     "theme": {
         "mode": ""
+    },
+    "permissions": {
+        "get_jwt": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "autologin": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "reset_password": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "delete_user": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "api_keys": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "oauth": {"enabled": false, "mode": "deny", "roles": [], "block_no_role": false},
+        "token_lifetime": {"enabled": false, "roles": []},
+        "role_ips": {"enabled": false, "roles": []}
     }
 }

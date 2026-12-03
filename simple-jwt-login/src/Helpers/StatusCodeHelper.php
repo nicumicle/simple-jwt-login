@@ -95,8 +95,14 @@ class StatusCodeHelper
         ErrorCodes::ERR_API_KEY_UNAUTHORIZED,
         // Endpoint role restriction
         ErrorCodes::ERR_PROTECT_ENDPOINTS_INSUFFICIENT_ROLE,
-        // The user's role may not get a JWT
+        // Security > Permissions: the user's role may not do this, or not from this IP
         ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_AUTOLOGIN_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_RESET_PASSWORD_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_DELETE_USER_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_API_KEYS_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_OAUTH_ROLE_NOT_ALLOWED,
+        ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED,
         // Revoked token management is administrator only
         ErrorCodes::ERR_REVOKED_TOKEN_UNAUTHORIZED,
         // OAuth account email not verified

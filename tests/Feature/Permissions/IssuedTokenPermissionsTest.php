@@ -1,17 +1,17 @@
 <?php
 
-namespace SimpleJwtLoginTests\Feature\RoleRestrictions;
+namespace SimpleJwtLoginTests\Feature\Permissions;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use SimpleJwtLoginTests\Feature\FeatureTestCase;
 
 /**
- * Role restrictions only apply when a JWT is issued: a JWT issued before the role became restricted keeps working.
+ * The get_jwt rule only applies when a JWT is issued: a JWT issued before the role became refused keeps working.
  */
-class IssuedTokenRoleRestrictionsTest extends FeatureTestCase
+class IssuedTokenPermissionsTest extends FeatureTestCase
 {
-    use RoleRestrictionFixtures;
+    use PermissionFixtures;
 
     private const MIDDLEWARE = ['general' => ['api_middleware' => ['enabled' => true]]];
 
@@ -21,26 +21,26 @@ class IssuedTokenRoleRestrictionsTest extends FeatureTestCase
     public static function restrictedLaterProvider(): array
     {
         return [
-            'deny mode lists the role'  => [['role_restriction_mode' => 'deny', 'roles' => ['subscriber']], ['subscriber']],
-            'allow mode leaves it out'  => [['role_restriction_mode' => 'allow', 'roles' => ['editor']], ['subscriber']],
+            'deny mode lists the role'      => [['mode' => 'deny', 'roles' => ['subscriber']], ['subscriber']],
+            'allow mode leaves it out'      => [['mode' => 'allow', 'roles' => ['editor']], ['subscriber']],
             'role removed, no role blocked' => [['block_no_role' => true], []],
         ];
     }
 
     /**
-     * @param array<string,mixed> $restriction
+     * @param array<string,mixed> $rule
      * @param string[]            $rolesLater
      */
     #[DataProvider('restrictedLaterProvider')]
-    #[TestDox('A JWT issued before the restriction keeps working ($_dataName)')]
-    public function testIssuedJwtKeepsWorking(array $restriction, array $rolesLater): void
+    #[TestDox('A JWT issued before the rule keeps working ($_dataName)')]
+    public function testIssuedJwtKeepsWorking(array $rule, array $rolesLater): void
     {
         $this->applySettings(null, null, self::MIDDLEWARE);
         [$email, $password, $userId] = $this->createUserWithRoles(['subscriber']);
         $jwt = (string) $this->getJWTForUser($email, $password);
         $this->assertNotSame('', $jwt);
 
-        $this->applySettings(['role_restriction_enabled' => true] + $restriction, null, self::MIDDLEWARE);
+        $this->applyRule('get_jwt', ['enabled' => true] + $rule, null, self::MIDDLEWARE);
         $this->setRoles($userId, $rolesLater);
         $this->assertJwtDecision(
             $this->jsonRequest('POST', '/simple-jwt-login/v1/auth', ['email' => $email, 'password' => $password]),

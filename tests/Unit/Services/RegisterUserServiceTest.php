@@ -571,23 +571,25 @@ class RegisterUserServiceTest extends TestCase
     public static function registerRoleRestrictionProvider(): array
     {
         return [
-            'restrictions off' => [[], true],
-            'role allowed'     => [['role_restriction_enabled' => true, 'roles' => ['editor']], true],
-            'role denied'      => [['role_restriction_enabled' => true, 'roles' => ['subscriber']], false],
+            'restrictions off'     => [[], true],
+            'role allowed'         => [['get_jwt' => ['enabled' => true, 'roles' => ['editor']]], true],
+            'role denied'          => [['get_jwt' => ['enabled' => true, 'roles' => ['subscriber']]], false],
+            'IP allowed for role'  => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]], true],
+            'IP refused for role'  => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '10.0.0.1']]], false],
         ];
     }
 
     /**
-     * Registration succeeds either way: a restricted role only leaves the JWT out.
+     * Registration succeeds either way: a refused role (or IP) only leaves the JWT out.
      */
     #[DataProvider('registerRoleRestrictionProvider')]
-    public function testRegisterReturnsNoJwtToARefusedRole(array $restrictions, bool $allowed)
+    public function testRegisterReturnsNoJwtToARefusedRole(array $permissions, bool $allowed)
     {
         $this->wordPressDataMock->method('getOptionFromDatabase')
             ->willReturn(json_encode([
-                '_schema_version' => 2,
+                '_schema_version' => 3,
                 'general'         => ['decryption_key' => '123'],
-                'authorization'   => $restrictions,
+                'permissions'     => $permissions,
                 'register'        => ['enabled' => true, 'auth_code' => false, 'return_jwt' => true],
             ]));
         $this->wordPressDataMock->method('isEmail')->willReturn(true);

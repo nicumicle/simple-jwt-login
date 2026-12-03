@@ -8,6 +8,7 @@ use SimpleJWTLogin\Helpers\Jwt\KeyRotation;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
 use SimpleJWTLogin\Modules\Settings\LoginSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 
 class KeyRotationTest extends TestCase
@@ -103,9 +104,22 @@ class KeyRotationTest extends TestCase
         $this->assertSame([$partner], KeyRotation::removeAll($settings)['jwt_rules']['rules']);
     }
 
-    public function testGraceIsTheJwtLifetimePlusTheLeeway(): void
+    #[DataProvider('graceProvider')]
+    public function testGraceIsTheLongestJwtLifetimePlusTheLeeway(array $permissions, int $expectedMinutes): void
     {
-        $this->assertSame(30 * 60 + 60, KeyRotation::graceSeconds($this->makeJwtSettings()));
+        $this->assertSame($expectedMinutes * 60 + 60, KeyRotation::graceSeconds($this->makeJwtSettings($permissions)));
+    }
+
+    public static function graceProvider(): array
+    {
+        $lifetimes = ['editor' => ['jwt_ttl' => 120], 'author' => ['jwt_ttl' => 5], 'contributor' => ['refresh_ttl' => 999]];
+
+        return [
+            'global lifetime'                    => [[], 30],
+            'role lifetimes off'                 => [['token_lifetime' => ['enabled' => false, 'roles' => $lifetimes]], 30],
+            'a longer role lifetime wins'        => [['token_lifetime' => ['enabled' => true, 'roles' => $lifetimes]], 120],
+            'shorter role lifetimes keep global' => [['token_lifetime' => ['enabled' => true, 'roles' => ['author' => ['jwt_ttl' => 5]]]], 30],
+        ];
     }
 
     public function testStartOfNextSecondLeavesTokensIssuedBeforeBelowTheRotationTime(): void
@@ -129,15 +143,17 @@ class KeyRotationTest extends TestCase
         ];
     }
 
-    private function makeJwtSettings(): SimpleJWTLoginSettings
+    private function makeJwtSettings(array $permissions = []): SimpleJWTLoginSettings
     {
         $stored = [
             'login'         => ['login_by' => 1, 'login_by_parameter' => 'id'],
             'authorization' => ['aud' => 'my-app', 'ttl' => 30],
+            'permissions'   => $permissions,
         ];
         $jwtSettings = $this->createStub(SimpleJWTLoginSettings::class);
         $jwtSettings->method('getLoginSettings')->willReturn((new LoginSettings())->withSettings($stored));
         $jwtSettings->method('getAuthenticationSettings')->willReturn((new AuthenticationSettings())->withSettings($stored));
+        $jwtSettings->method('getPermissionsSettings')->willReturn((new PermissionsSettings())->withSettings($stored));
 
         return $jwtSettings;
     }

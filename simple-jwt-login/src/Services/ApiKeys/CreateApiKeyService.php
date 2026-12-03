@@ -4,6 +4,7 @@ namespace SimpleJWTLogin\Services\ApiKeys;
 
 use Exception;
 use SimpleJWTLogin\ErrorCodes;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 
 class CreateApiKeyService extends BaseApiKeyService
 {
@@ -14,6 +15,11 @@ class CreateApiKeyService extends BaseApiKeyService
     public function makeAction()
     {
         $this->requireLoggedIn();
+        // Security > Permissions: keys are always created for the current user, so its role decides.
+        $this->validateUserCan(
+            PermissionsSettings::ACTION_API_KEYS,
+            $this->wordPressData->getUserDetailsById($this->wordPressData->getCurrentUserId())
+        );
         $name = $this->requireName();
 
         $permissions = $this->normalizeAndValidatePermissions(

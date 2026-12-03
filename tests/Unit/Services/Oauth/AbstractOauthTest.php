@@ -6,11 +6,15 @@ use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\ErrorCodes;
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Settings\AuditLogSettings;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
 use SimpleJWTLogin\Modules\Settings\HooksSettings;
 use SimpleJWTLogin\Modules\Settings\IntegrationsSettings;
+use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
+use SimpleJWTLogin\Modules\Settings\LoginSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\RegisterSettings;
 use SimpleJWTLogin\Modules\Settings\ThirdParty\TwoFactorSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
@@ -52,6 +56,8 @@ class AbstractOauthTest extends TestCase
         $this->settings->method('getIntegrationsSettings')->willReturn($integrationsSettings);
         $this->settings->method('getAuditLogSettings')->willReturn($auditLogSettings);
         $this->settings->method('getRegisterSettings')->willReturn($registerSettings);
+        $this->settings->method('getPermissionsSettings')->willReturn((new PermissionsSettings())->withSettings([]));
+        $this->settings->method('getHooksSettings')->willReturn((new HooksSettings())->withSettings([]));
     }
 
     private function makeOauth($request = [], $method = 'GET')
@@ -147,42 +153,137 @@ class AbstractOauthTest extends TestCase
         $oauth->call();
     }
 
-    public function testCallWithTokenRefusesAJwtToABlockedRole()
+    /**
+     * @param array $permissions stored permissions section
+     * @param bool $existingUser false = OAuth would create the user (new user role: subscriber)
+     */
+    #[DataProvider('jwtFlowPermissionProvider')]
+    public function testCallWithTokenAppliesPermissions(array $permissions, bool $existingUser, ?int $expectedCode)
     {
-        $authSettings = $this->createStub(AuthenticationSettings::class);
-        $authSettings->method('isRoleRestrictionEnabled')->willReturn(true);
-        $authSettings->method('getRoleRestrictionMode')->willReturn(AuthenticationSettings::ROLE_RESTRICTION_MODE_DENY);
-        $authSettings->method('getRestrictedRoles')->willReturn(['disabled']);
-        $hooksSettings = $this->createStub(HooksSettings::class);
-        $hooksSettings->method('isHookEnabled')->willReturn(false);
         $auditLogSettings = $this->createStub(AuditLogSettings::class);
         $auditLogSettings->method('isAuditEventEnabled')->willReturn(true);
-        $settings = $this->createStub(SimpleJWTLoginSettings::class);
-        $settings->method('getAuthenticationSettings')->willReturn($authSettings);
-        $settings->method('getHooksSettings')->willReturn($hooksSettings);
-        $settings->method('getAuditLogSettings')->willReturn($auditLogSettings);
+        $registerSettings = $this->createStub(RegisterSettings::class);
+        $registerSettings->method('isRegisterAllowed')->willReturn(true);
+        $registerSettings->method('getNewUserRoles')->willReturn(['subscriber']);
+        $registerSettings->method('getRandomPasswordLength')->willReturn(10);
+        $settings = $this->permissionSettings($permissions, $auditLogSettings, $registerSettings);
 
         $wpData = $this->createMock(WordPressDataInterface::class);
         $wpData->method('sanitizeTextField')->willReturnArgument(0);
-        $wpData->method('getUserDetailsByEmail')->willReturn('user');
+        $wpData->method('getUserDetailsByEmail')->willReturn($existingUser ? 'user' : null);
         $wpData->method('getUserRoles')->willReturn(['disabled']);
         $wpData->method('getUserProperty')->willReturnCallback(function () {
             return func_get_arg(1) === 'ID' ? 5 : 'user@example.com';
         });
+        $wpData->method('createUser')->willReturn('new-user');
+        $wpData->expects($expectedCode !== null || $existingUser ? $this->never() : $this->once())->method('createUser');
         $wpData->expects($this->once())
             ->method('doAction')
-            ->with(
-                SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED,
-                5,
-                'user@example.com',
-                'This user is not allowed to authenticate.'
-            );
+            ->with(...($expectedCode !== null
+                ? [SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED, $existingUser ? 5 : null, 'user@example.com', $this->isString()]
+                : [SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_SUCCESS, 5, 'user@example.com']));
 
         $oauth = new ConcreteOauth(['access_token' => 'tok'], 'POST', $settings, $wpData);
+        $oauth->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']));
+        $oauth->createUserEnabled = true;
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionCode(ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED);
-        $oauth->call();
+        try {
+            $result = $oauth->call();
+            $this->assertNull($expectedCode, 'OAuth should have been refused.');
+            $this->assertTrue($result['success']);
+        } catch (Exception $exception) {
+            $this->assertSame($expectedCode, $exception->getCode(), $exception->getMessage());
+        }
+    }
+
+    public static function jwtFlowPermissionProvider(): array
+    {
+        $deny = ['enabled' => true, 'mode' => 'deny', 'roles' => ['disabled', 'subscriber']];
+
+        return [
+            'defaults change nothing'             => [[], true, null],
+            'oauth rule refuses the role'         => [['oauth' => $deny], true, ErrorCodes::ERR_OAUTH_ROLE_NOT_ALLOWED],
+            'get_jwt rule refuses the role'       => [['get_jwt' => $deny], true, ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED],
+            'oauth rule disabled'                 => [['oauth' => ['enabled' => false] + $deny], true, null],
+            'new user refused before creation'    => [['oauth' => $deny], false, ErrorCodes::ERR_OAUTH_ROLE_NOT_ALLOWED],
+            'new user allowed is created'         => [['oauth' => ['roles' => ['disabled']] + $deny], false, null],
+            'role IP list refuses the client IP'  => [['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '127.0.0.1']]], true, ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED],
+            'role IP list allows the client IP'   => [['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '10.9.*.*']]], true, null],
+            'new user role IP list refuses'       => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]], false, ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED],
+        ];
+    }
+
+    #[DataProvider('browserFlowPermissionProvider')]
+    public function testHandleOauthAppliesPermissionsBeforeLogin(array $permissions, bool $existingUser, bool $refused)
+    {
+        $auditLogSettings = $this->createStub(AuditLogSettings::class);
+        $auditLogSettings->method('isAuditEventEnabled')->willReturn(false);
+        $registerSettings = $this->createStub(RegisterSettings::class);
+        $registerSettings->method('isRegisterAllowed')->willReturn(true);
+        $registerSettings->method('getNewUserRoles')->willReturn(['subscriber']);
+        $registerSettings->method('getRandomPasswordLength')->willReturn(10);
+        $settings = $this->permissionSettings($permissions, $auditLogSettings, $registerSettings);
+
+        $wpData = $this->createMock(WordPressDataInterface::class);
+        $wpData->method('getUserDetailsByEmail')->willReturn($existingUser ? 'user' : null);
+        $wpData->method('getUserRoles')->willReturn(['disabled']);
+        $wpData->method('createUser')->willReturn('new-user');
+        $wpData->method('getLoginURL')->willReturnCallback(function ($args) {
+            return 'login?error=' . $args['error'];
+        });
+        $wpData->expects($refused ? $this->never() : $this->once())->method('loginUser');
+        $wpData->expects($refused || $existingUser ? $this->never() : $this->once())->method('createUser');
+        $wpData->expects($this->once())
+            ->method('redirect')
+            ->with($refused ? 'login?error=This user is not allowed to log in with OAuth.' : $this->anything());
+
+        $oauth = new ConcreteOauth(['code' => 'c', 'state' => 'st'], 'GET', $settings, $wpData);
+        $oauth->withCookies(['sjl_oauth_state_testprovider' => 'st']);
+        $oauth->exchangeStub = ['status_code' => 200, 'response' => ['access_token' => 'tok']];
+        $oauth->createUserEnabled = true;
+        $oauth->handleOauth('code');
+    }
+
+    public static function browserFlowPermissionProvider(): array
+    {
+        $deny = ['enabled' => true, 'mode' => 'deny', 'roles' => ['disabled', 'subscriber']];
+
+        return [
+            'defaults log the user in'          => [[], true, false],
+            'refused role is not logged in'     => [['oauth' => $deny], true, true],
+            'get_jwt rule does not apply'       => [['get_jwt' => $deny], true, false],
+            'refused new user is not created'   => [['oauth' => $deny], false, true],
+            'allowed new user is created'       => [[], false, false],
+        ];
+    }
+
+    private function permissionSettings(array $permissions, $auditLogSettings, $registerSettings)
+    {
+        $generalSettings = $this->createStub(GeneralSettings::class);
+        $generalSettings->method('isSafeRedirectEnabled')->willReturn(false);
+        $generalSettings->method('getJWTDecryptAlgorithm')->willReturn('HS256');
+        $generalSettings->method('getDecryptionKey')->willReturn('secret');
+        $generalSettings->method('getDecryptionSource')->willReturn(GeneralSettings::DECRYPTION_SOURCE_SETTINGS);
+        $tfaSettings = $this->createStub(TwoFactorSettings::class);
+        $tfaSettings->method('isEnabled')->willReturn(false);
+        $integrationsSettings = $this->createStub(IntegrationsSettings::class);
+        $integrationsSettings->method('twoFactor')->willReturn($tfaSettings);
+
+        $settings = $this->createStub(SimpleJWTLoginSettings::class);
+        $settings->method('getPermissionsSettings')->willReturn(
+            (new PermissionsSettings())->withSettings(['permissions' => $permissions])
+        );
+        $settings->method('getHooksSettings')->willReturn((new HooksSettings())->withSettings([]));
+        $settings->method('getAuthenticationSettings')->willReturn((new AuthenticationSettings())->withSettings([]));
+        $settings->method('getLoginSettings')->willReturn((new LoginSettings())->withSettings([]));
+        $settings->method('getJwtRulesSettings')->willReturn((new JwtRulesSettings())->withSettings([]));
+        $settings->method('generateExampleLink')->willReturn('http://localhost/oauth/token');
+        $settings->method('getAuditLogSettings')->willReturn($auditLogSettings);
+        $settings->method('getRegisterSettings')->willReturn($registerSettings);
+        $settings->method('getGeneralSettings')->willReturn($generalSettings);
+        $settings->method('getIntegrationsSettings')->willReturn($integrationsSettings);
+
+        return $settings;
     }
 
     public function testDoRedirectUsesSafeRedirectWhenEnabled()

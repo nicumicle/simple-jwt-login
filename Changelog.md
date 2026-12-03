@@ -3,7 +3,19 @@
 ## Unreleased
 
 ### New
-- Authentication role restrictions: stop users with some roles, or with no role on the site, from getting a new JWT on `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint. On the Authentication tab, turn on "Enable role restrictions", choose Allow (only the checked roles get a JWT) or Deny (the checked roles do not), check the roles (or type roles not registered on the site), and optionally block users with no role; off by default. A refused user gets HTTP 403 with error code 134. Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working. The new `simple_jwt_login_user_can_authenticate` filter can override the decision.
+- New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny checked roles / Allow only checked roles), the roles (checked, or typed for roles not registered on the site) and "Block users with no role". Refused requests get HTTP 403:
+  - Who can get a JWT: `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint (error code 134). Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working.
+  - Who can use auto-login: `/autologin` (135), before a WordPress session is created.
+  - Whose password can be reset by API: changing the password (136). Sending the code answers a refused role exactly like an unknown email, without creating a code.
+  - Who can be deleted by API: `DELETE /users` (137), nothing is deleted.
+  - Who can create personal API keys: `POST /api-keys` (138); "My API Keys" hides the create form. Existing keys keep working.
+  - Who can log in with OAuth: both OAuth flows (139). For a new user, the role of new users is checked before the user is created.
+  - Token lifetime per role: a shorter (or longer, at most one year: 525600 minutes) JWT and refresh token lifetime per role. A user with several roles gets the shortest one; a role without a value counts as the global lifetime.
+  - Allowed IPs per role: the client IP must be in the list of every role of the user that has a list (same format as the other IP lists, with `*` wildcards), checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login after the password (140).
+  - The new `simple_jwt_login_user_can` filter (`$allowed`, `$action`, `$user`: a `WP_User`, or null for a new OAuth user that is not created yet; enable it under Hooks) can override the role rules. The settings are stored under `permissions.*`; invalid values report errors 24001 to 24004 (role names are at most 64 characters, without commas, quotes, `< >` or `[ ]`). AI agents can change them only with "Allow changing roles".
+
+### Fixes
+- Audit log: a failed `/auth/refresh` is now logged with the user ID when the user is known (from the refresh token or a revoked JWT), instead of always without a user. Unknown or invalid tokens are still logged without a user.
 
 ## 4.3.1 (02 December 2026)
 

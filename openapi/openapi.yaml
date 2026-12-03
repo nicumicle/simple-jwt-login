@@ -376,15 +376,31 @@ paths:
             Forbidden. One of:
             - Auto-login is disabled in the plugin settings (`error_code` 26).
             - The client IP address is not on the allow-list (`error_code` 28).
+            - The user's role may not use auto-login ("Who can use auto-login" permission,
+              `error_code` 135). No WordPress session is created.
+            - The client IP address is not in the "Allowed IPs per role" list of every role of
+              the user that has a list (`error_code` 140).
+
+            With "Redirect on fail" set, these errors redirect there instead.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResponseError'
-              example:
-                success: false
-                data:
-                  message: "Auto-login is not enabled on this website."
-                  error_code: 26
+              examples:
+                autologinDisabled:
+                  summary: Auto-login is disabled
+                  value:
+                    success: false
+                    data:
+                      message: "Auto-login is not enabled on this website."
+                      error_code: 26
+                roleNotAllowed:
+                  summary: The user's role may not use auto-login
+                  value:
+                    success: false
+                    data:
+                      message: "This user is not allowed to auto-login."
+                      error_code: 135
         '404':
           description: The WordPress user identified by the JWT payload could not be found (`error_code` 24).
           content:
@@ -501,9 +517,9 @@ paths:
                         nullable: true
                         description: |
                           Only present when "Generate JWT on register" is enabled and the new
-                          user's role may get a JWT. When the role restrictions of the
-                          Authentication settings refuse the role, the user is still registered
-                          and `jwt` is left out.
+                          user may get a JWT. When the "Who can get a JWT" permission refuses the
+                          role, or "Allowed IPs per role" refuses the client IP address, the user
+                          is still registered and `jwt` is left out.
                         example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
         '302':
           description: |
@@ -702,15 +718,27 @@ paths:
             Forbidden. One of:
             - User deletion is disabled in the plugin settings (`error_code` 39).
             - The client IP address is not on the allow-list (`error_code` 41).
+            - The user's role may not be deleted ("Who can be deleted by API" permission,
+              `error_code` 137). Nothing is deleted.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResponseError'
-              example:
-                success: false
-                data:
-                  message: "Delete is not enabled."
-                  error_code: 39
+              examples:
+                deleteDisabled:
+                  summary: User deletion is disabled
+                  value:
+                    success: false
+                    data:
+                      message: "Delete is not enabled."
+                      error_code: 39
+                roleNotAllowed:
+                  summary: The user's role may not be deleted
+                  value:
+                    success: false
+                    data:
+                      message: "This user can not be deleted."
+                      error_code: 137
         '404':
           description: The WordPress user identified by the JWT payload could not be found (`error_code` 24).
           content:
@@ -761,6 +789,9 @@ paths:
         have an account. Exception: the `simple_jwt_login_response_send_reset_password`
         filter and the reset password webhooks run only for real users. When they change
         the response or add a delay, callers can tell which emails exist.
+
+        A user whose role the "Whose password can be reset by API" permission refuses gets the
+        same answer as an unknown email: no code is created and nothing is sent.
 
         **Flow**
         1. Call `POST /user/reset_password` with `email` (and `AUTH_KEY` if required).
@@ -960,16 +991,30 @@ paths:
                   error_code: 93
         '403':
           description: |
-            Forbidden. Password reset is disabled in the plugin settings (`error_code` 56).
+            Forbidden. One of:
+            - Password reset is disabled in the plugin settings (`error_code` 56).
+            - The user's role may not change the password through this endpoint ("Whose
+              password can be reset by API" permission, `error_code` 136), with a code or a JWT.
+              The password is not changed.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResponseError'
-              example:
-                success: false
-                data:
-                  message: "Reset Password is not allowed."
-                  error_code: 56
+              examples:
+                resetDisabled:
+                  summary: Password reset is disabled
+                  value:
+                    success: false
+                    data:
+                      message: "Reset Password is not allowed."
+                      error_code: 56
+                roleNotAllowed:
+                  summary: The user's role may not change the password
+                  value:
+                    success: false
+                    data:
+                      message: "This user is not allowed to change the password."
+                      error_code: 136
         '422':
           description: |
             Unprocessable entity. One of:
@@ -1164,10 +1209,13 @@ paths:
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The client IP address is not on the allow-list configured in the plugin
               settings (`error_code` 41).
-            - The credentials are correct, but role restrictions are on and the user's role may
-              not get a JWT: in "deny" mode the role is listed, in "allow" mode it is not, or the
-              user has no role on the site and users without a role are blocked (`error_code` 134).
-              Checked before any Two-Factor challenge.
+            - The credentials are correct, but the "Who can get a JWT" permission is on and the
+              user's role may not get a JWT: in "deny" mode the role is listed, in "allow" mode it
+              is not, or the user has no role on the site and users without a role are blocked
+              (`error_code` 134). Checked before any Two-Factor challenge.
+            - The credentials are correct, but "Allowed IPs per role" is on and the client IP
+              address is not in the list of every role of the user that has a list
+              (`error_code` 140). Checked before any Two-Factor challenge.
           content:
             application/json:
               schema:
@@ -1187,6 +1235,13 @@ paths:
                     data:
                       message: "This user is not allowed to authenticate."
                       error_code: 134
+                roleIpNotAllowed:
+                  summary: The user's role may not sign in from this IP address
+                  value:
+                    success: false
+                    data:
+                      message: "This user is not allowed to sign in from this IP address."
+                      error_code: 140
         '422':
           description: |
             Unprocessable entity. One of:
@@ -1316,8 +1371,10 @@ paths:
             - The refresh-token feature is disabled in the plugin settings (`error_code` 81).
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The client IP address is not on the allow-list (`error_code` 41).
-            - The user's role may no longer get a JWT (role restrictions of the
-              Authentication settings, `error_code` 134). The refresh token is not used up.
+            - The user's role may no longer get a JWT ("Who can get a JWT" permission,
+              `error_code` 134). The refresh token is not used up.
+            - The client IP address is not in the "Allowed IPs per role" list of every role of
+              the user that has a list (`error_code` 140). The refresh token is not used up.
           content:
             application/json:
               schema:
@@ -2005,8 +2062,10 @@ paths:
             Forbidden. One of:
             - Authentication is disabled in the plugin settings (`error_code` 45).
             - The Two-Factor Authentication plugin is not active (`error_code` 105).
-            - The user's role may not get a JWT (role restrictions of the Authentication
-              settings, `error_code` 134). The interim JWT is used up.
+            - The user's role may not get a JWT ("Who can get a JWT" permission,
+              `error_code` 134). The interim JWT is used up.
+            - The client IP address is not in the "Allowed IPs per role" list of every role of
+              the user that has a list (`error_code` 140). The interim JWT is used up.
           content:
             application/json:
               schema:
@@ -2098,6 +2157,11 @@ paths:
         logged in. If no match is found and "Register on OAuth login" is enabled, a new
         user is created automatically. On failure the browser is redirected to the
         WordPress login page.
+
+        When the "Who can log in with OAuth" permission refuses the user's role (for a new
+        user: the role of new users, checked before the user is created), or "Allowed IPs per
+        role" refuses the client IP address, nobody is logged in or created and the browser is
+        redirected to the login page with the error message (also written to the audit log).
 
         > **Note**: this endpoint is designed for browser redirect callbacks (OAuth consent
         > screen `redirect_uri`). To obtain a JWT programmatically, use `POST /oauth/token`
@@ -2336,8 +2400,12 @@ paths:
             - The requested OAuth provider is not enabled in the plugin settings (`error_code` 70).
             - The account email is not verified, for Auth0 (`error_code` 111), GitHub (`error_code` 112),
               Google `id_token` (`error_code` 119).
-            - The user's role may not get a JWT (role restrictions of the Authentication
-              settings, `error_code` 134). Checked before any Two-Factor challenge.
+            - The user's role may not log in with OAuth ("Who can log in with OAuth" permission,
+              `error_code` 139) or may not get a JWT ("Who can get a JWT" permission,
+              `error_code` 134). For a new user, the role of new users is checked before the
+              user is created. Checked before any Two-Factor challenge.
+            - The client IP address is not in the "Allowed IPs per role" list of every role of
+              the user that has a list (`error_code` 140).
           content:
             application/json:
               schema:
@@ -2607,7 +2675,32 @@ paths:
         '401':
           $ref: '#/components/responses/RestForbidden'
         '403':
-          $ref: '#/components/responses/ApiKeyForbidden'
+          description: |
+            Forbidden. One of:
+            - The user is not logged in, or a non-administrator tries to grant a permission
+              they do not have (`error_code` 84).
+            - The user's role may not create API keys ("Who can create personal API keys"
+              permission, `error_code` 138). Keys created before keep working.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyError'
+              examples:
+                notAllowed:
+                  summary: Not allowed to manage the API key
+                  value:
+                    code: simple_jwt_login_api_key_error
+                    message: "You are not allowed to manage this API key."
+                    data:
+                      status: 403
+                      error_code: 84
+                roleNotAllowed:
+                  summary: The user's role may not create API keys
+                  value:
+                    success: false
+                    data:
+                      message: "This user is not allowed to create API keys."
+                      error_code: 138
         '422':
           $ref: '#/components/responses/ApiKeyInvalidInput'
         '500':

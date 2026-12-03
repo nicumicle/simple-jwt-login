@@ -6,6 +6,7 @@ use Exception;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use WP_REST_Response;
@@ -13,6 +14,13 @@ use WP_User;
 
 class LoginService extends BaseService implements ServiceInterface
 {
+    /**
+     * [user id, email] a failed auto-login is audited for; nulls while no permission check runs.
+     *
+     * @var array
+     */
+    private $failedUser = [null, null];
+
     public function makeAction()
     {
         try {
@@ -50,8 +58,8 @@ class LoginService extends BaseService implements ServiceInterface
             if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_LOGIN_SESSION_FAILED)) {
                 $this->wordPressData->doAction(
                     SimpleJWTLoginHooks::AUDIT_AUTH_LOGIN_SESSION_FAILED,
-                    null,
-                    null,
+                    $this->failedUser[0],
+                    $this->failedUser[1],
                     $exception->getMessage()
                 );
             }
@@ -79,6 +87,11 @@ class LoginService extends BaseService implements ServiceInterface
         $userEmail = (string) $this->wordPressData->getUserProperty($user, 'user_email');
 
         $this->validateJwtRevoked($userId, $this->jwt);
+        // Security > Permissions, before the WordPress session is created.
+        $this->failedUser = [$userId, $userEmail];
+        $this->validateUserCan(PermissionsSettings::ACTION_AUTOLOGIN, $user);
+        $this->validateUserIp($user);
+        $this->failedUser = [null, null];
         $this->wordPressData->loginUser($user, null);
 
         if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_LOGIN_SESSION_SUCCESS)) {

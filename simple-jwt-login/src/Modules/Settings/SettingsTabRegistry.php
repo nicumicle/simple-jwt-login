@@ -151,6 +151,14 @@ class SettingsTabRegistry
                         __('Protect Endpoints', 'simple-jwt-login')
                     ),
                     self::leaf(
+                        SettingsErrors::PREFIX_PERMISSIONS,
+                        'simple-jwt-login-tab-permissions',
+                        __('Permissions', 'simple-jwt-login'),
+                        'security/permissions-view.php',
+                        true,
+                        'dashicons-groups'
+                    ),
+                    self::leaf(
                         SettingsErrors::PREFIX_CORS,
                         'simple-jwt-login-tab-cors',
                         __('CORS', 'simple-jwt-login'),

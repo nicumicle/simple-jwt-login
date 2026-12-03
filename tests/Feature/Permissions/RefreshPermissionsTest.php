@@ -1,33 +1,33 @@
 <?php
 
-namespace SimpleJwtLoginTests\Feature\RoleRestrictions;
+namespace SimpleJwtLoginTests\Feature\Permissions;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use SimpleJwtLoginTests\Feature\FeatureTestCase;
 
 /**
- * /auth/refresh applies the role restrictions, and a refused refresh does not use up the refresh token.
+ * /auth/refresh applies the get_jwt rule, and a refused refresh does not use up the refresh token.
  */
-class RefreshRoleRestrictionsTest extends FeatureTestCase
+class RefreshPermissionsTest extends FeatureTestCase
 {
-    use RoleRestrictionFixtures;
+    use PermissionFixtures;
 
     private const REFRESH = ['authorization' => ['refresh_token_enabled' => '1']];
 
     /**
-     * @param array<string,mixed>|null $authorization
+     * @param array<string,mixed>|null $rule
      * @param string[]                 $roles
      */
     #[DataProvider('scenarioProvider')]
-    #[TestDox('/auth/refresh follows the role restrictions ($_dataName)')]
-    public function testRefreshFollowsTheRoleRestrictions(?array $authorization, array $roles, ?string $filter, bool $allowed): void
+    #[TestDox('/auth/refresh follows the get_jwt rule ($_dataName)')]
+    public function testRefreshFollowsTheRule(?array $rule, array $roles, ?string $filter, bool $allowed): void
     {
         $this->applySettings(null, null, self::REFRESH);
         [$email, $password] = $this->createUserWithRoles($roles);
         $refreshToken = $this->refreshTokenFor($email, $password);
 
-        $this->applySettings($authorization, $filter, self::REFRESH);
+        $this->applyRule('get_jwt', $rule, $filter, self::REFRESH);
         $response = $this->jsonRequest(
             'POST',
             '/simple-jwt-login/v1/auth/refresh',

@@ -7,6 +7,7 @@ use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Services\AuthenticateService;
 use SimpleJWTLogin\Services\ServiceInterface;
@@ -134,7 +135,8 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
 
         try {
             // The role may have changed since the challenge was issued.
-            $this->validateUserRoleCanAuthenticate($user);
+            $this->validateUserCan(PermissionsSettings::ACTION_GET_JWT, $user);
+            $this->validateUserIp($user);
         } catch (Exception $exception) {
             if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_2FA_VERIFY_FAILED)) {
                 $this->wordPressData->doAction(
@@ -163,7 +165,7 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
         $responseData = ['jwt' => $jwt];
         if ($authSettings->isRefreshTokenEnabled()) {
             $refreshToken   = $this->generateRefreshToken();
-            $tokenExpiresAt = time() + ($authSettings->getAuthJwtRefreshTtl() * 60);
+            $tokenExpiresAt = time() + ($this->refreshTtlMinutes($user) * 60);
             $this->tokenRepository->insert(
                 $userId,
                 $this->encryptRefreshToken($refreshToken),

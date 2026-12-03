@@ -201,6 +201,7 @@ function simple_jwt_login_settings_path_tab($path)
         'auth_codes'            => SettingsErrors::PREFIX_AUTH_CODES,
         'cors'                  => SettingsErrors::PREFIX_CORS,
         'audit_log'             => SettingsErrors::PREFIX_AUDIT_LOGS,
+        'permissions'           => SettingsErrors::PREFIX_PERMISSIONS,
         'integrations.oauth'    => SettingsErrors::PREFIX_APPLICATIONS,
         'integrations.3rdparty' => SettingsErrors::PREFIX_3RD_PARTY_APPS,
     ];

@@ -25,7 +25,8 @@ use SimpleJWTLogin\Modules\Settings\ThirdParty\AiAbilitiesSettings;
 class AbilitySettingsPolicy
 {
     /**
-     * Settings that decide which role a user gets ("*" = one list index).
+     * Settings that decide which role a user gets or what a role may do ("*" = one list index).
+     * Each path also covers everything below it.
      * register.allowed_user_meta is here because user meta can carry
      * capabilities (RegisterUserService also hard-denies those keys).
      * Writable only with the "change roles" permission.
@@ -36,10 +37,8 @@ class AbilitySettingsPolicy
         'register.new_user_profile',
         'register.allowed_user_meta',
         'auth_codes.codes.*.role',
-        'authorization.role_restriction_enabled',
-        'authorization.role_restriction_mode',
-        'authorization.roles',
-        'authorization.block_no_role',
+        // Security > Permissions: what each role may do, token lifetimes and IPs per role.
+        'permissions',
     );
 
     /**
@@ -370,7 +369,11 @@ class AbilitySettingsPolicy
     {
         $segments = explode('.', (string) $path);
         foreach (self::$rolePaths as $pattern) {
-            if ($this->matchesPattern($segments, explode('.', $pattern))) {
+            // Each path also covers everything below it (new permissions actions included).
+            $patternSegments = explode('.', $pattern);
+            if (count($segments) >= count($patternSegments)
+                && $this->matchesPattern(array_slice($segments, 0, count($patternSegments)), $patternSegments)
+            ) {
                 return true;
             }
         }

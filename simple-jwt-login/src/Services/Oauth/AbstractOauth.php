@@ -8,6 +8,7 @@ use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Libraries\ServerCall;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Services\AuthenticateService;
@@ -300,6 +301,10 @@ abstract class AbstractOauth extends BaseOauth implements OauthInterface
             $email = $this->getEmailFromTokenResponse($result['response']);
             $user  = $this->wordPressData->getUserDetailsByEmail($email);
 
+            if (!$this->isBrowserLoginAllowed($user, $email)) {
+                return;
+            }
+
             if (empty($user)) {
                 if ($this->isCreateUserEnabled()) {
                     $user = $this->createUser($email);
@@ -472,6 +477,75 @@ abstract class AbstractOauth extends BaseOauth implements OauthInterface
     }
 
     /**
+     * Security > Permissions for the browser flow, before any user is created or logged in.
+     * A refused user is sent back to the login page with the error, like other OAuth errors.
+     *
+     * @param mixed $user WP_User, or empty for a user OAuth would create
+     * @param string $email
+     * @return bool
+     */
+    private function isBrowserLoginAllowed($user, $email)
+    {
+        if (empty($user) && !$this->isCreateUserEnabled()) {
+            // Handled as "User not found." by the caller.
+            return true;
+        }
+        try {
+            $this->assertOauthPermissions(empty($user) ? null : $user, [PermissionsSettings::ACTION_OAUTH]);
+
+            return true;
+        } catch (Exception $exception) {
+            $this->auditOauthFailure(empty($user) ? null : $user, $email, $exception->getMessage());
+            $this->doRedirect($this->wordPressData->getLoginURL(['error' => $exception->getMessage()]));
+
+            return false;
+        }
+    }
+
+    /**
+     * @param mixed $user WP_User, or null for a new user (checked with the roles it would get)
+     * @param string[] $actions PermissionsSettings::ACTION_*
+     * @return void
+     * @throws Exception
+     */
+    private function assertOauthPermissions($user, array $actions)
+    {
+        $serverHelper = $this->getServerHelper();
+        if ($user === null) {
+            $roles = (array) $this->settings->getRegisterSettings()->getNewUserRoles();
+            foreach ($actions as $action) {
+                UserRoleRestriction::assertRolesCanPerform($this->settings, $this->wordPressData, $action, $roles);
+            }
+            UserRoleRestriction::assertRolesIpAllowed($this->settings, $serverHelper, $roles);
+
+            return;
+        }
+        foreach ($actions as $action) {
+            UserRoleRestriction::assertCanPerform($this->settings, $this->wordPressData, $action, $user);
+        }
+        UserRoleRestriction::assertIpAllowed($this->settings, $this->wordPressData, $serverHelper, $user);
+    }
+
+    /**
+     * @param mixed $user WP_User or null
+     * @param string $email
+     * @param string $message
+     * @return void
+     */
+    private function auditOauthFailure($user, $email, $message)
+    {
+        if (!$this->settings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_OAUTH_FAILED)) {
+            return;
+        }
+        $this->wordPressData->doAction(
+            SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED,
+            $user === null ? null : $this->wordPressData->getUserProperty($user, 'ID'),
+            $user === null ? $email : $this->wordPressData->getUserProperty($user, 'user_email'),
+            $message
+        );
+    }
+
+    /**
      * Validate a provider token, look up the matching WP user, and return a WP JWT.
      * Returns a 2FA challenge response instead if the user has 2FA configured.
      *
@@ -499,22 +573,16 @@ abstract class AbstractOauth extends BaseOauth implements OauthInterface
                 absint($this->getUserNotFoundErrorCode())
             );
         }
+        $actions = [PermissionsSettings::ACTION_OAUTH, PermissionsSettings::ACTION_GET_JWT];
+        try {
+            // A refused new user is never created.
+            $this->assertOauthPermissions(empty($user) ? null : $user, $actions);
+        } catch (Exception $exception) {
+            $this->auditOauthFailure(empty($user) ? null : $user, $email, $exception->getMessage());
+            throw $exception;
+        }
         if (empty($user)) {
             $user = $this->createUser($email);
-        }
-
-        try {
-            UserRoleRestriction::assertCanAuthenticate($this->settings, $this->wordPressData, $user);
-        } catch (Exception $exception) {
-            if ($this->settings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_OAUTH_FAILED)) {
-                $this->wordPressData->doAction(
-                    SimpleJWTLoginHooks::AUDIT_AUTH_OAUTH_FAILED,
-                    $this->wordPressData->getUserProperty($user, 'ID'),
-                    $this->wordPressData->getUserProperty($user, 'user_email'),
-                    $exception->getMessage()
-                );
-            }
-            throw $exception;
         }
 
         $challenge = $this->handleTwoFactorChallengeForOauth($user);

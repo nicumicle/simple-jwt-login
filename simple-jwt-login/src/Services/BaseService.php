@@ -409,15 +409,30 @@ abstract class BaseService
     }
 
     /**
-     * Refuse a new JWT to users whose role is restricted in the Authentication settings.
+     * Security > Permissions: refuse the action to users whose role may not do it.
+     *
+     * @param string $action PermissionsSettings::ACTION_*
+     * @param \WP_User $user
+     * @return void
+     * @throws Exception
+     */
+    protected function validateUserCan($action, $user)
+    {
+        UserRoleRestriction::assertCanPerform($this->jwtSettings, $this->wordPressData, $action, $user);
+    }
+
+    /**
+     * Security > Permissions: allowed IPs per role.
      *
      * @param \WP_User $user
      * @return void
      * @throws Exception
      */
-    protected function validateUserRoleCanAuthenticate($user)
+    protected function validateUserIp($user)
     {
-        UserRoleRestriction::assertCanAuthenticate($this->jwtSettings, $this->wordPressData, $user);
+        // No server data = unknown client IP: a role with an IP list is refused.
+        $serverHelper = $this->serverHelper !== null ? $this->serverHelper : new ServerHelper([]);
+        UserRoleRestriction::assertIpAllowed($this->jwtSettings, $this->wordPressData, $serverHelper, $user);
     }
 
     /**

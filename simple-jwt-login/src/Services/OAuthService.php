@@ -21,6 +21,7 @@ class OAuthService extends BaseService implements ServiceInterface
             $this->wordPressData
         );
         $app->withCookies($this->cookie);
+        $app->withServerHelper($this->serverHelper);
 
         $app->validate();
 

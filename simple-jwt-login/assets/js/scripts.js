@@ -122,13 +122,16 @@ jQuery(document).ready(
         );
 
         // Only dimmed, not disabled: disabled inputs are not submitted and would clear the saved roles.
-        var $roleRestrictionToggle = $('#simple-jwt-login #auth_role_restriction_enabled');
-        function syncRoleRestrictionFields() {
-            $('#simple-jwt-login #sjl-role-restriction-fields')
-                .toggleClass('is-disabled', !$roleRestrictionToggle.is(':checked'));
+        // Security > Permissions: each card dims its own fields while its switch is off.
+        function syncPermissionCard(toggle) {
+            $(toggle).closest('.sjl-permission-card').find('.sjl-permission-fields')
+                .toggleClass('is-disabled', !$(toggle).is(':checked'));
         }
-        $roleRestrictionToggle.on('change', syncRoleRestrictionFields);
-        syncRoleRestrictionFields();
+        $('#simple-jwt-login .sjl-permission-toggle').each(function () {
+            syncPermissionCard(this);
+        }).on('change', function () {
+            syncPermissionCard(this);
+        });
 
         var $payloadCheckboxes = $('#authentication_payload_data input[type="checkbox"][name="jwt_payload[]"]');
         var $checkAll = $('#sjl-payload-check-all');

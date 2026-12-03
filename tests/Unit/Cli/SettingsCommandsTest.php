@@ -13,6 +13,7 @@ use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
 use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
 use SimpleJWTLogin\Modules\Settings\LoginSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use WP_CLI;
 
@@ -253,6 +254,7 @@ class SettingsCommandsTest extends TestCase
         $jwtSettings->method('getGeneralSettings')->willReturn((new GeneralSettings())->withSettings($stored));
         $jwtSettings->method('getAuthenticationSettings')->willReturn((new AuthenticationSettings())->withSettings($stored));
         $jwtSettings->method('getAuthCodesSettings')->willReturn((new AuthCodesSettings())->withSettings($stored));
+        $jwtSettings->method('getPermissionsSettings')->willReturn((new PermissionsSettings())->withSettings($stored));
         $jwtSettings->method('getLoginSettings')->willReturn((new LoginSettings())->withSettings($stored));
         $jwtSettings->method('getJwtRulesSettings')->willReturn((new JwtRulesSettings())->withSettings($stored));
         $jwtSettings->method('saveSettingsArray')->willReturnCallback(function (array $settings) use ($saveException) {

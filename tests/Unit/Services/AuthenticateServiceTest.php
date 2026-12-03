@@ -943,25 +943,53 @@ class AuthenticateServiceTest extends TestCase
      * The flat legacy format drops `integrations`, so 2FA needs the nested format.
      */
     /**
-     * @return array<string, array{bool, int}>
+     * @return array<string, array{array, bool, int, string}>
      */
     public static function blockedRoleProvider(): array
     {
+        $deny   = ['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]];
+        $ipList = ['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '10.0.0.1']]];
+
         return [
-            'wrong password is reported before the role' => [false, ErrorCodes::ERR_AUTHENTICATION_WRONG_CREDENTIALS],
-            'right password, blocked role'               => [true, ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED],
+            'wrong password is reported before the role' => [
+                $deny,
+                false,
+                ErrorCodes::ERR_AUTHENTICATION_WRONG_CREDENTIALS,
+                'Wrong user credentials.',
+            ],
+            'right password, blocked role' => [
+                $deny,
+                true,
+                ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED,
+                'This user is not allowed to authenticate.',
+            ],
+            'wrong password is reported before the role IP' => [
+                $ipList,
+                false,
+                ErrorCodes::ERR_AUTHENTICATION_WRONG_CREDENTIALS,
+                'Wrong user credentials.',
+            ],
+            'right password, IP not allowed for the role' => [
+                $ipList,
+                true,
+                ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED,
+                'This user is not allowed to sign in from this IP address.',
+            ],
         ];
     }
 
     /**
-     * The role is checked after the password (no account enumeration) and before the 2FA challenge.
+     * The role and its IPs are checked after the password (no account enumeration) and before the 2FA challenge.
      */
     #[DataProvider('blockedRoleProvider')]
-    public function testBlockedRoleGetsNoJwtNorTwoFactorChallenge(bool $passwordMatches, int $expectedCode): void
-    {
+    public function testBlockedRoleGetsNoJwtNorTwoFactorChallenge(
+        array $permissions,
+        bool $passwordMatches,
+        int $expectedCode,
+        string $auditMessage
+    ): void {
         $settings = json_decode(self::settingsWithTwoFactorEnabled(), true);
-        $settings['authorization']['role_restriction_enabled'] = true;
-        $settings['authorization']['roles'] = ['disabled'];
+        $settings['permissions'] = $permissions;
         $settings['audit_log'] = ['enabled' => true, 'enabled_events' => ['auth.login.failed']];
 
         $wordPressData = $this->createMock(WordPressDataInterface::class);
@@ -978,7 +1006,7 @@ class AuthenticateServiceTest extends TestCase
                 SimpleJWTLoginHooks::AUDIT_AUTH_LOGIN_FAILED,
                 7,
                 'blocked@example.com',
-                $passwordMatches ? 'This user is not allowed to authenticate.' : 'Wrong user credentials.'
+                $auditMessage
             );
 
         $bridge = $this->createMock(\SimpleJWTLogin\Services\Integrations\TwoFactor\TwoFactorBridge::class);
@@ -992,7 +1020,7 @@ class AuthenticateServiceTest extends TestCase
         (new AuthenticateService())
             ->withRequest(['username' => 'blocked', 'password' => 'pass'])
             ->withCookies([])
-            ->withServerHelper(new ServerHelper([]))
+            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']))
             ->withSettings(new SimpleJWTLoginSettings($wordPressData))
             ->withRefreshTokenRepository($this->refreshTokenRepoMock)
             ->withTwoFactorBridge($bridge)
@@ -1017,6 +1045,66 @@ class AuthenticateServiceTest extends TestCase
             ->makeAction();
 
         $this->assertNotEmpty($result['data']['jwt']);
+    }
+
+    /**
+     * [token_lifetime, user roles, expected JWT minutes, expected refresh minutes] with global 60 / 1440.
+     */
+    public static function tokenLifetimeProvider(): array
+    {
+        $lifetimes = ['editor' => ['jwt_ttl' => 15, 'refresh_ttl' => 120], 'author' => ['jwt_ttl' => 30]];
+
+        return [
+            'defaults: global lifetimes'          => [[], ['editor'], 60, 1440],
+            'switch off: global lifetimes'        => [['enabled' => false, 'roles' => $lifetimes], ['editor'], 60, 1440],
+            'role lifetimes'                      => [['enabled' => true, 'roles' => $lifetimes], ['editor'], 15, 120],
+            'only a JWT lifetime for the role'    => [['enabled' => true, 'roles' => $lifetimes], ['author'], 30, 1440],
+            'several roles: shortest wins'        => [['enabled' => true, 'roles' => $lifetimes], ['author', 'editor'], 15, 120],
+            'role without value keeps the global' => [['enabled' => true, 'roles' => $lifetimes], ['subscriber', 'author'], 30, 1440],
+        ];
+    }
+
+    #[DataProvider('tokenLifetimeProvider')]
+    public function testTokenLifetimePerRole(array $tokenLifetime, array $roles, int $jwtMinutes, int $refreshMinutes): void
+    {
+        $settings = json_decode(
+            (string) file_get_contents(__DIR__ . '/../Modules/Settings/fixtures/stored-settings.json'),
+            true
+        );
+        $settings['authorization'] = array_merge($settings['authorization'], [
+            'enabled'               => 1,
+            'ttl'                   => 60,
+            'refresh_ttl'           => 1440,
+            'refresh_token_enabled' => 1,
+            'refresh_token_key'     => 'refresh-key',
+        ]);
+        $settings['permissions']['token_lifetime'] = $tokenLifetime;
+
+        $wordPressData = $this->createStub(WordPressDataInterface::class);
+        $wordPressData->method('getOptionFromDatabase')->willReturn(json_encode($settings));
+        $wordPressData->method('getUserByUserLogin')->willReturn('user');
+        $wordPressData->method('checkPassword')->willReturn(true);
+        $wordPressData->method('getUserRoles')->willReturn($roles);
+        $wordPressData->method('createResponse')->willReturnArgument(0);
+
+        $refreshRepo = $this->createMock(\SimpleJWTLogin\Repositories\RefreshToken\Repository::class);
+        $refreshRepo->expects($this->once())
+            ->method('insert')
+            ->with($this->anything(), $this->anything(), $this->callback(function ($expiresAt) use ($refreshMinutes) {
+                return abs($expiresAt - (time() + $refreshMinutes * 60)) <= 2;
+            }))
+            ->willReturn(true);
+
+        $result = (new AuthenticateService())
+            ->withRequest(['username' => 'user', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([]))
+            ->withSettings(new SimpleJWTLoginSettings($wordPressData))
+            ->withRefreshTokenRepository($refreshRepo)
+            ->makeAction();
+
+        $payload = json_decode((string) base64_decode(strtr(explode('.', $result['data']['jwt'])[1], '-_', '+/')), true);
+        $this->assertSame($jwtMinutes * 60, $payload['exp'] - $payload['iat']);
     }
 
     private static function settingsWithTwoFactorEnabled(): string

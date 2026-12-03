@@ -2,6 +2,7 @@
 
 namespace SimpleJWTLogin\Services\Oauth;
 
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Jwt\JwtInterface;
 use SimpleJWTLogin\Modules\Jwt\JwtWrapper;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
@@ -46,6 +47,11 @@ class BaseOauth
     protected $twoFactorBridge;
 
     /**
+     * @var ServerHelper|null
+     */
+    protected $serverHelper;
+
+    /**
      * @return JwtInterface
      */
     protected function getJwtWrapper()
@@ -75,6 +81,30 @@ class BaseOauth
     {
         $this->cookies = is_array($cookies) ? $cookies : [];
         return $this;
+    }
+
+    /**
+     * @param ServerHelper $serverHelper
+     * @return $this
+     */
+    public function withServerHelper(ServerHelper $serverHelper)
+    {
+        $this->serverHelper = $serverHelper;
+        return $this;
+    }
+
+    /**
+     * Without the request's server data the client IP is unknown, so allowed IPs per role refuse it.
+     *
+     * @return ServerHelper
+     */
+    protected function getServerHelper()
+    {
+        if ($this->serverHelper === null) {
+            $this->serverHelper = new ServerHelper([]);
+        }
+
+        return $this->serverHelper;
     }
 
     /**

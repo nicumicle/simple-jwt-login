@@ -2,6 +2,7 @@
 
 namespace SimpleJWTLogin\Services\Oauth;
 
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\Wordpress\Repository as WordPressDataInterface;
 
@@ -22,6 +23,14 @@ interface OauthInterface
      * @return $this
      */
     public function withCookies($cookies);
+
+    /**
+     * The request's server data (client IP for the allowed IPs per role).
+     *
+     * @param ServerHelper $serverHelper
+     * @return $this
+     */
+    public function withServerHelper(ServerHelper $serverHelper);
 
     public function validate();
     /**

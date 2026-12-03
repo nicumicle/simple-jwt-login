@@ -49,7 +49,7 @@ class SimpleJWTLoginHooks
     const AUDIT_2FA_VERIFY_FAILED     = 'simple_jwt_login_audit_2fa_verify_failed';
     const HOOK_RESPONSE_2FA_CHALLENGE = 'simple_jwt_login_response_2fa_challenge';
     const HOOK_RESPONSE_2FA_VERIFY    = 'simple_jwt_login_response_2fa_verify';
-    const HOOK_USER_CAN_AUTHENTICATE  = 'simple_jwt_login_user_can_authenticate';
+    const HOOK_USER_CAN               = 'simple_jwt_login_user_can';
 
     /**
      * @return array[]
@@ -302,15 +302,16 @@ class SimpleJWTLoginHooks
                 ),
             ],
             [
-                'name' => self::HOOK_USER_CAN_AUTHENTICATE,
+                'name' => self::HOOK_USER_CAN,
                 'type' => self::HOOK_TYPE_FILTER,
                 'parameters' => [
                     'bool $allowed',
-                    'WP_User $user'
+                    'string $action',
+                    'WP_User|null $user'
                 ],
                 'return' => 'bool $allowed',
                 'description' => __(
-                    'Decides if a user may get a new JWT, after the role restrictions of the Authentication settings. Return false to refuse the JWT, or true to allow it.',
+                    'Decides if a user may do an action, after the Security > Permissions rules. $action is get_jwt, autologin, reset_password, delete_user, api_keys or oauth. $user is a WP_User, or null for a new OAuth user that is not created yet. Return false to refuse, or true to allow.',
                     'simple-jwt-login'
                 ),
             ],

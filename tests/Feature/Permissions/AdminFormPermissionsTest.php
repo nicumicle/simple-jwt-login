@@ -235,7 +235,7 @@ class AdminFormPermissionsTest extends FeatureTestCase
         $this->assertStringContainsString('Settings successfully saved', $html);
         $settings = json_decode((string) $this->getWpOptionValue('simple_jwt_login_settings'), true);
         $this->assertSame('77', $settings['authorization']['ttl']);
-        $this->assertEquals($permissions, $this->storedPermissions());
+        $this->assertSamePermissions($permissions, $this->storedPermissions());
     }
 
     #[TestDox('Saving the Permissions page keeps the authentication settings')]

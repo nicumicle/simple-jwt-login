@@ -407,4 +407,76 @@ class PermissionsSettingsTest extends TestCase
         $this->validate($rebuilt);
         $this->assertSame($settings->getSettings(), $this->buildFromPost($rebuilt)->getSettings());
     }
+
+    // ─── Role names the site registered ──────────────────────────────────────
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsupportedRegisteredRoleProvider(): array
+    {
+        return [
+            'longer than 64 characters' => [str_repeat('r', 70)],
+            'comma'                     => ['shop,manager'],
+            'quote'                     => ['o\'brien'],
+        ];
+    }
+
+    /**
+     * The form posts an empty row for every registered role: one we can not store must not block saving.
+     */
+    #[DataProvider('unsupportedRegisteredRoleProvider')]
+    public function testEmptyRowsOfUnsupportedRegisteredRolesDoNotBlockSaving(string $role): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->validate([
+            'permission_token_lifetime' => ['enabled' => '0', 'roles' => [$role => ['jwt_ttl' => '', 'refresh_ttl' => '']]],
+            'permission_role_ips'       => ['enabled' => '0', 'roles' => [$role => '  ']],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{array}>
+     */
+    public static function unsupportedRoleWithValueProvider(): array
+    {
+        $role = str_repeat('r', 70);
+
+        return [
+            'lifetime' => [['permission_token_lifetime' => ['roles' => [$role => ['jwt_ttl' => '10', 'refresh_ttl' => '']]]]],
+            'IP list'  => [['permission_role_ips' => ['roles' => [$role => '10.0.0.1']]]],
+        ];
+    }
+
+    #[DataProvider('unsupportedRoleWithValueProvider')]
+    public function testAValueForAnUnsupportedRoleIsStillRefused(array $post): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode(24000 + SettingsErrors::ERR_PERMISSIONS_INVALID_ROLES);
+
+        $this->validate($post);
+    }
+
+    /**
+     * sanitize_text_field() removes %XX octets: the stored role must stay the validated slug, or it never matches.
+     */
+    public function testRoleNamesAreStoredAsValidatedNotSanitized(): void
+    {
+        $this->wordPressData = $this->createStub(WordPressDataInterface::class);
+        $this->wordPressData->method('sanitizeTextField')->willReturnCallback(function ($value) {
+            return trim((string) preg_replace('/%[a-f0-9]{2}/i', '', (string) $value));
+        });
+        $role = 'team%20a';
+
+        $settings = $this->buildFromPost([
+            'permission_get_jwt'        => ['enabled' => '1', 'roles' => [$role], 'other_roles' => ' crew%41 , ' . $role],
+            'permission_token_lifetime' => ['enabled' => '1', 'roles' => [$role => ['jwt_ttl' => '5']]],
+            'permission_role_ips'       => ['enabled' => '1', 'roles' => [' ' . $role . ' ' => '10.0.0.1']],
+        ]);
+
+        $this->assertSame([$role, 'crew%41'], $settings->getRoles(PermissionsSettings::ACTION_GET_JWT));
+        $this->assertSame(5, $settings->getJwtTtlForRoles([$role], 60));
+        $this->assertSame(['10.0.0.1'], $settings->getIpListsForRoles([$role]));
+    }
 }

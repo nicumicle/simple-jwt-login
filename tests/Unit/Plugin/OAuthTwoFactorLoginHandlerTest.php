@@ -27,14 +27,15 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
     /**
      * @param TwoFactorBridge $bridge
      * @param array $postVars
+     * @param array $serverVars
      * @return OAuthTwoFactorLoginHandler
      */
-    private function makeHandler($bridge, array $postVars)
+    private function makeHandler($bridge, array $postVars, array $serverVars = [])
     {
         $settings = new SimpleJWTLoginSettings($this->wordPressData);
 
         return new class (
-            ['REQUEST_METHOD' => 'POST'],
+            array_merge(['REQUEST_METHOD' => 'POST'], $serverVars),
             [],
             array_merge(['sjl_jwt' => 'interim.jwt', 'redirect_to' => '/dashboard'], $postVars),
             $settings,
@@ -183,5 +184,56 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
         $handler->handleAction();
 
         $this->assertSame('User not found.', $handler->abortMessage);
+    }
+
+    /**
+     * @return array<string, array{array, string, string|null}>
+     */
+    public static function permissionsAfterTheCodeProvider(): array
+    {
+        return [
+            'restrictions off'    => [[], '127.0.0.1', null],
+            'oauth role allowed'  => [['oauth' => ['enabled' => true, 'roles' => ['editor']]], '127.0.0.1', null],
+            'oauth role denied'   => [
+                ['oauth' => ['enabled' => true, 'roles' => ['subscriber']]],
+                '127.0.0.1',
+                'This user is not allowed to log in with OAuth.',
+            ],
+            'IP allowed for role' => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]], '127.0.0.1', null],
+            'IP refused for role' => [
+                ['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]],
+                '10.0.0.9',
+                'This user is not allowed to sign in from this IP address.',
+            ],
+        ];
+    }
+
+    /**
+     * The role or the client IP may have changed since the OAuth check: a refused user gets no session.
+     */
+    #[DataProvider('permissionsAfterTheCodeProvider')]
+    public function testValidCodeChecksThePermissionsAgainBeforeTheSession(
+        array $permissions,
+        string $clientIp,
+        ?string $expectedError
+    ): void {
+        $this->wordPressData = $this->createMock(WordPressDataInterface::class);
+        $this->wordPressData->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 3,
+            'permissions'     => $permissions,
+        ]));
+        $this->wordPressData->method('getUserDetailsById')->willReturn('user');
+        $this->wordPressData->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressData->method('getUserRoles')->willReturn(['subscriber']);
+        $this->wordPressData->expects($expectedError === null ? $this->once() : $this->never())->method('loginUser');
+
+        $bridge = $this->makeBridge(true);
+        // Used up before the check: a refused user can not replay the code.
+        $bridge->expects($this->once())->method('deleteNonce')->with(42);
+
+        $handler = $this->makeHandler($bridge, ['sjl_code' => '123456'], ['REMOTE_ADDR' => $clientIp]);
+        $handler->handleAction();
+
+        $this->assertSame($expectedError, $handler->abortMessage);
     }
 }

@@ -5,7 +5,7 @@
 ### New
 - New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny checked roles / Allow only checked roles), the roles (checked, or typed for roles not registered on the site) and "Block users with no role". Refused requests get HTTP 403:
   - Who can get a JWT: `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint (error code 134). Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working.
-  - Who can use auto-login: `/autologin` (135), before a WordPress session is created.
+  - Who can use auto-login: `/autologin` (135), before a WordPress session is created. Also "force login after register": a refused role (or IP) is still registered, just not logged in.
   - Whose password can be reset by API: changing the password (136). Sending the code answers a refused role exactly like an unknown email, without creating a code.
   - Who can be deleted by API: `DELETE /users` (137), nothing is deleted.
   - Who can create personal API keys: `POST /api-keys` (138); "My API Keys" hides the create form. Existing keys keep working.
@@ -15,6 +15,7 @@
   - The new `simple_jwt_login_user_can` filter (`$allowed`, `$action`, `$user`: a `WP_User`, or null for a new OAuth user that is not created yet; enable it under Hooks) can override the role rules. The settings are stored under `permissions.*`; invalid values report errors 24001 to 24004 (role names are at most 64 characters, without commas, quotes, `< >` or `[ ]`). AI agents can change them only with "Allow changing roles".
 
 ### Fixes
+- Allowed IP lists match an IPv6 address in any notation (for example `2001:DB8::1` and `2001:db8:0:0:0:0:0:1`): before, only the exact text the server reported matched.
 - Audit log: a failed `/auth/refresh` is now logged with the user ID when the user is known (from the refresh token or a revoked JWT), instead of always without a user. Unknown or invalid tokens are still logged without a user.
 
 ## 4.3.1 (02 December 2026)

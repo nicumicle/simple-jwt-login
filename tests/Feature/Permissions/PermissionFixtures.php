@@ -316,6 +316,36 @@ trait PermissionFixtures
     }
 
     /**
+     * assertSame on permissions, ignoring the key order of maps (lists keep their order).
+     *
+     * @param array<string,mixed> $expected
+     * @param array<string,mixed> $actual
+     * @param string $message
+     */
+    protected function assertSamePermissions(array $expected, array $actual, string $message = ''): void
+    {
+        $this->assertSame(self::sortKeys($expected), self::sortKeys($actual), $message);
+    }
+
+    /**
+     * @param array<mixed> $values
+     * @return array<mixed>
+     */
+    private static function sortKeys(array $values): array
+    {
+        foreach ($values as $key => $value) {
+            if (is_array($value)) {
+                $values[$key] = self::sortKeys($value);
+            }
+        }
+        if ($values !== [] && array_keys($values) !== range(0, count($values) - 1)) {
+            ksort($values);
+        }
+
+        return $values;
+    }
+
+    /**
      * Newest audit row of a user and event.
      *
      * @param int    $userId

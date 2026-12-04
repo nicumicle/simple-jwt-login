@@ -133,6 +133,17 @@ jQuery(document).ready(
             syncPermissionCard(this);
         });
 
+        // Empty per-role lifetime / IP fields mean "no value": leave them out of the POST,
+        // so sites with many roles stay under PHP's max_input_vars (dropped fields reset settings).
+        $('#simple-jwt-login').closest('form').on('submit', function (event) {
+            if (event.isDefaultPrevented()) {
+                return;
+            }
+            $(this).find('.sjl-role-value-row input').filter(function () {
+                return $.trim($(this).val()) === '';
+            }).prop('disabled', true);
+        });
+
         var $payloadCheckboxes = $('#authentication_payload_data input[type="checkbox"][name="jwt_payload[]"]');
         var $checkAll = $('#sjl-payload-check-all');
 

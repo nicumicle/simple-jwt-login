@@ -84,21 +84,22 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
     {
         parent::initSettingsFromPost();
 
+        // Role names are stored as validated (isValidRole), not sanitized: sanitize_text_field
+        // can change a valid slug (e.g. "team%20a"), and the rule would then never match the role.
         foreach (self::actions() as $action) {
             $post       = $this->postSection($action);
+            $checked    = isset($post['roles']) && is_array($post['roles']) ? $post['roles'] : [];
             $otherRoles = isset($post['other_roles']) && is_string($post['other_roles'])
-                ? explode(',', $this->wordPressData->sanitizeTextField($post['other_roles']))
+                ? explode(',', $post['other_roles'])
                 : [];
-            $this->settings[$action]['roles'] = self::normalizeRoles(
-                array_merge((array) $this->settings[$action]['roles'], $otherRoles)
-            );
+            $this->settings[$action]['roles'] = self::normalizeRoles(array_merge($checked, $otherRoles));
         }
 
         $lifetimes = [];
         foreach ($this->postRoles(self::TOKEN_LIFETIME) as $role => $values) {
             $lifetime = $this->lifetimeFromPost(is_array($values) ? $values : []);
             if (!empty($lifetime)) {
-                $lifetimes[$this->wordPressData->sanitizeTextField($role)] = $lifetime;
+                $lifetimes[trim((string) $role)] = $lifetime;
             }
         }
         $this->settings[self::TOKEN_LIFETIME]['roles'] = $lifetimes;
@@ -107,7 +108,7 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
         foreach ($this->postRoles(self::ROLE_IPS) as $role => $ipList) {
             $ipList = is_string($ipList) ? trim($this->wordPressData->sanitizeTextField($ipList)) : '';
             if ($ipList !== '') {
-                $roleIps[$this->wordPressData->sanitizeTextField($role)] = $ipList;
+                $roleIps[trim((string) $role)] = $ipList;
             }
         }
         $this->settings[self::ROLE_IPS]['roles'] = $roleIps;
@@ -134,12 +135,20 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
         foreach (self::actions() as $action) {
             $this->validateRule($this->postSection($action));
         }
+        // The form posts a row for every registered role: only rows with a value are checked (and saved),
+        // so a role name another plugin registered can never block saving the settings.
         // Numeric role names become integer array keys.
         foreach ($this->postRoles(self::TOKEN_LIFETIME) as $role => $values) {
+            if (is_array($values) && self::isEmptyRow($values)) {
+                continue;
+            }
             $this->assertValidRole((string) $role);
             $this->validateLifetime(is_array($values) ? $values : [null]);
         }
         foreach ($this->postRoles(self::ROLE_IPS) as $role => $ipList) {
+            if (is_string($ipList) && trim($ipList) === '') {
+                continue;
+            }
             $this->assertValidRole((string) $role);
             $this->validateIpList($ipList);
         }
@@ -406,6 +415,21 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
                 SettingsErrors::ERR_PERMISSIONS_INVALID_ROLES
             ))
         );
+    }
+
+    /**
+     * @param array $values posted jwt_ttl / refresh_ttl of one role
+     * @return bool true when every field is left empty
+     */
+    private static function isEmptyRow(array $values)
+    {
+        foreach ($values as $value) {
+            if ($value !== null && (!is_scalar($value) || trim((string) $value) !== '')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -39,11 +39,17 @@
     "phpmd": "vendor/bin/phpmd simple-jwt-login/,tests/ text phpmd.xml",
     "phpstan": "vendor/bin/phpstan analyse simple-jwt-login/ -c phpstan.neon --memory-limit=256M",
     "check-plugin": [
+        "echo '==> [1/6] Checking changelog sync'",
         "bash syncChangelog.sh --check",
+        "echo '==> [2/6] Running PHPCS'",
         "@phpcs",
+        "echo '==> [3/6] Running PHPMD'",
         "@phpmd",
+        "echo '==> [4/6] Running PHPStan'",
         "@phpstan",
+        "echo '==> [5/6] Running unit tests'",
         "vendor/bin/phpunit --testsuite 'Unit' --no-coverage",
+        "echo '==> [6/6] Running feature tests'",
         "vendor/bin/phpunit --testsuite 'Feature' --no-coverage"
     ],
     "gen-i18n": "wp i18n make-pot simple-jwt-login/ simple-jwt-login/i18n/simple-jwt-login.pot --allow-root",

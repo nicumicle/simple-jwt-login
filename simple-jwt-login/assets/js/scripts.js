@@ -163,6 +163,86 @@ jQuery(document).ready(
             $picker.find('.sjl-role-chips').append($chip);
         }
 
+        // Styled suggestion list instead of the browser's <datalist> popup (huge and unstyled in Chrome).
+        // Bound before the Enter handlers below: Enter on a highlighted item fills the input first.
+        var $roleSuggest = $('<ul class="sjl-role-suggest" role="listbox"></ul>').hide();
+
+        function sjlRoleSuggestItems() {
+            return $roleSuggest.children('.sjl-role-suggest-item');
+        }
+
+        function sjlShowRoleSuggest($input) {
+            var term = $.trim($input.val()).toLowerCase();
+            var $taken = $input.closest('.sjl-role-picker').find('input[type="hidden"]');
+            $roleSuggest.empty();
+            $('#sjl-role-options option').each(function () {
+                var slug = this.value;
+                var label = $(this).attr('data-name');
+                var isTaken = $taken.filter(function () {
+                    return this.value === slug;
+                }).length > 0;
+                if (isTaken || (term !== '' && slug.toLowerCase().indexOf(term) === -1 && label.toLowerCase().indexOf(term) === -1)) {
+                    return;
+                }
+                var $item = $('<li class="sjl-role-suggest-item" role="option"></li>').attr('data-slug', slug);
+                $item.append($('<span class="sjl-role-suggest-name"></span>').text(label));
+                if (label !== slug) {
+                    $item.append($('<span class="sjl-role-suggest-slug"></span>').text(slug));
+                }
+                $roleSuggest.append($item);
+            });
+            // On the card, not next to the input: the fields are dimmed with opacity while the rule is off.
+            var $card = $input.closest('.sjl-permission-card');
+            var inputOffset = $input.offset();
+            var cardOffset = $card.offset();
+            $roleSuggest.data('input', $input).appendTo($card).css({
+                top: inputOffset.top - cardOffset.top + $input.outerHeight() + 4,
+                left: inputOffset.left - cardOffset.left
+            }).toggle(sjlRoleSuggestItems().length > 0);
+        }
+
+        function sjlPickRoleSuggest($input, $item) {
+            $roleSuggest.hide();
+            $input.val($item.attr('data-slug')).trigger($.Event('keydown', { key: 'Enter' }));
+        }
+
+        $('#simple-jwt-login input[list="sjl-role-options"]').removeAttr('list').attr('aria-autocomplete', 'list')
+            .on('focus input click', function () {
+                sjlShowRoleSuggest($(this));
+            }).on('blur', function () {
+                $roleSuggest.hide();
+            }).on('keydown', function (event) {
+                if (!$roleSuggest.is(':visible') || $roleSuggest.data('input')[0] !== this) {
+                    return;
+                }
+                var $items = sjlRoleSuggestItems();
+                var index = $items.index($items.filter('.is-active'));
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    index = event.key === 'ArrowDown' ? Math.min(index + 1, $items.length - 1) : Math.max(index - 1, 0);
+                    $items.removeClass('is-active').eq(index).addClass('is-active')[0].scrollIntoView({ block: 'nearest' });
+                    return;
+                }
+                if (event.key === 'Escape') {
+                    $roleSuggest.hide();
+                    return;
+                }
+                if (event.key === 'Enter' && index !== -1) {
+                    $(this).val($items.eq(index).attr('data-slug'));
+                    $roleSuggest.hide();
+                }
+            });
+
+        $roleSuggest.on('mousedown', '.sjl-role-suggest-item', function (event) {
+            // Keep focus in the input so the list does not close before the pick.
+            event.preventDefault();
+            var $input = $roleSuggest.data('input');
+            sjlPickRoleSuggest($input, $(this));
+            if ($input.is(':focus')) {
+                sjlShowRoleSuggest($input);
+            }
+        });
+
         $('#simple-jwt-login').on('click', '.sjl-role-chip-remove', function () {
             var $picker = $(this).closest('.sjl-role-picker');
             $(this).closest('.sjl-role-chip').remove();
@@ -175,14 +255,6 @@ jQuery(document).ready(
             }
             // Enter would submit the whole settings form.
             event.preventDefault();
-            sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
-            $(this).val('');
-        }).on('input', function (event) {
-            // A pick from the suggestion list adds the role at once; typing waits for Enter.
-            var inputType = event.originalEvent && event.originalEvent.inputType;
-            if ((inputType && inputType !== 'insertReplacementText') || sjlRoleName($(this).val()) === null) {
-                return;
-            }
             sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
             $(this).val('');
         });

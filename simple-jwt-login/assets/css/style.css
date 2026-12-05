@@ -1337,6 +1337,67 @@
     box-shadow: none;
 }
 
+/* Role suggestions (scripts.js), replaces the browser's datalist popup */
+#simple-jwt-login .sjl-permission-card {
+    /* The suggestion list may hang below the card */
+    overflow: visible;
+}
+
+#simple-jwt-login .sjl-permission-card {
+    position: relative;
+}
+
+#simple-jwt-login .sjl-permission-card:focus-within {
+    z-index: 5;
+}
+
+#simple-jwt-login .sjl-permission-card > .sjl-gen-card-header {
+    border-radius: var(--sjl-radius-md) var(--sjl-radius-md) 0 0;
+}
+
+#simple-jwt-login .sjl-role-suggest {
+    position: absolute;
+    z-index: 100;
+    width: 360px;
+    max-width: calc(100% - 32px);
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--sjl-border);
+    border-radius: var(--sjl-radius-sm);
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+#simple-jwt-login .sjl-role-suggest-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: var(--sjl-radius-sm);
+    font-size: 13px;
+    color: var(--sjl-text);
+    cursor: pointer;
+}
+
+#simple-jwt-login .sjl-role-suggest-item:hover,
+#simple-jwt-login .sjl-role-suggest-item.is-active {
+    background: rgba(38, 53, 68, 0.08);
+}
+
+#simple-jwt-login .sjl-role-suggest-slug {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--sjl-text-muted);
+}
+
 #simple-jwt-login .sjl-role-add {
     display: flex;
     flex-wrap: wrap;

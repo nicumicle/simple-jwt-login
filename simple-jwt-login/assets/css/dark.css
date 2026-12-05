@@ -201,6 +201,16 @@
     background: #1e2330;
 }
 
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-suggest {
+    background: #1e2330;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-suggest-item:hover,
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-suggest-item.is-active {
+    background: rgba(125, 179, 217, 0.12);
+}
+
 #simple-jwt-login[data-sjl-theme="dark"] .sjl-role-chip {
     background: rgba(125, 179, 217, 0.12);
 }

@@ -133,12 +133,108 @@ jQuery(document).ready(
             syncPermissionCard(this);
         });
 
-        // Empty per-role lifetime / IP fields mean "no value": leave them out of the POST,
-        // so sites with many roles stay under PHP's max_input_vars (dropped fields reset settings).
+        // Security > Permissions role pickers: only the chosen roles are rendered and posted,
+        // so a site with hundreds of (leftover) roles keeps a short page and a small POST.
+        function sjlRoleName(slug) {
+            var $option = $('#sjl-role-options option').filter(function () {
+                return this.value === slug;
+            });
+            // attr, not data(): data() turns numeric role names into numbers.
+            return $option.length ? $option.attr('data-name') : null;
+        }
+
+        function sjlAddRoleChip($picker, slug) {
+            slug = $.trim(slug);
+            var name = $picker.attr('data-name');
+            var exists = $picker.find('input[type="hidden"]').filter(function () {
+                return this.value === slug;
+            }).length > 0;
+            if (slug === '' || exists) {
+                return;
+            }
+            var label = sjlRoleName(slug);
+            var $chip = $('<span class="sjl-role-chip"></span>').attr('title', slug).toggleClass('is-unregistered', label === null);
+            $chip.append($('<span class="sjl-role-chip-name"></span>').text(label === null ? slug : label));
+            $chip.append($('<input type="hidden">').attr('name', name).val(slug));
+            $chip.append(
+                $('<button type="button" class="sjl-role-chip-remove"><span class="dashicons dashicons-no-alt"></span></button>')
+                    .attr('aria-label', String($picker.attr('data-remove-label')).replace('%s', label === null ? slug : label))
+            );
+            $picker.find('.sjl-role-chips').append($chip);
+        }
+
+        $('#simple-jwt-login').on('click', '.sjl-role-chip-remove', function () {
+            var $picker = $(this).closest('.sjl-role-picker');
+            $(this).closest('.sjl-role-chip').remove();
+            $picker.find('.sjl-role-picker-input').trigger('focus');
+        });
+
+        $('#simple-jwt-login .sjl-role-picker-input').on('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ',') {
+                return;
+            }
+            // Enter would submit the whole settings form.
+            event.preventDefault();
+            sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
+            $(this).val('');
+        }).on('input', function (event) {
+            // A pick from the suggestion list adds the role at once; typing waits for Enter.
+            var inputType = event.originalEvent && event.originalEvent.inputType;
+            if ((inputType && inputType !== 'insertReplacementText') || sjlRoleName($(this).val()) === null) {
+                return;
+            }
+            sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
+            $(this).val('');
+        });
+
+        function sjlAddRoleValueRow($button) {
+            var $fields = $button.closest('.sjl-permission-fields');
+            var $input = $fields.find('.sjl-role-add-input');
+            var slug = $.trim($input.val());
+            if (slug === '') {
+                $input.trigger('focus');
+                return;
+            }
+            var $existing = $fields.find('.sjl-role-value-rows .sjl-role-value-row').filter(function () {
+                return $(this).attr('title') === slug;
+            });
+            $input.val('');
+            if ($existing.length) {
+                $existing.find('input').first().trigger('focus');
+                return;
+            }
+            var base = $button.data('base') + '[roles][' + slug + ']';
+            var label = sjlRoleName(slug);
+            var $row = $($fields.find('.sjl-role-value-template').html());
+            $row.attr('title', slug);
+            $row.find('.sjl-role-value-name').text(label === null ? slug : label);
+            $row.find('input').each(function () {
+                $(this).attr('name', base + $(this).attr('data-field'));
+            });
+            $fields.find('.sjl-role-value-rows').append($row);
+            $row.find('input').first().trigger('focus');
+        }
+
+        $('#simple-jwt-login .sjl-role-add-button').on('click', function () {
+            sjlAddRoleValueRow($(this));
+        });
+        $('#simple-jwt-login .sjl-role-add-input').on('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                sjlAddRoleValueRow($(this).closest('.sjl-permission-fields').find('.sjl-role-add-button'));
+            }
+        });
+
         $('#simple-jwt-login').closest('form').on('submit', function (event) {
             if (event.isDefaultPrevented()) {
                 return;
             }
+            // A role typed but not confirmed with Enter is still meant to be saved.
+            $(this).find('.sjl-role-picker-input').each(function () {
+                sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
+                $(this).val('');
+            });
+            // Empty lifetime / IP fields mean "no value": keep them out of the POST (max_input_vars).
             $(this).find('.sjl-role-value-row input').filter(function () {
                 return $.trim($(this).val()) === '';
             }).prop('disabled', true);
@@ -1389,6 +1485,11 @@ function sjlCloseApiKeyModal()
 function sjlRemoveClaimRow(btn)
 {
     jQuery(btn).closest('.sjl-claims-row').remove();
+}
+
+function sjlRemoveRoleValueRow(btn)
+{
+    jQuery(btn).closest('.sjl-role-value-row').remove();
 }
 
 /* ============================================

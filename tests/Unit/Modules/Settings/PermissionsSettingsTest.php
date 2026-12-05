@@ -23,6 +23,9 @@ class PermissionsSettingsTest extends TestCase
         parent::setUp();
         $this->wordPressData = $this->createStub(WordPressDataInterface::class);
         $this->wordPressData->method('sanitizeTextField')->willReturnArgument(0);
+        $this->wordPressData->method('roleExists')->willReturnCallback(function ($role) {
+            return $role !== 'dummy-role';
+        });
     }
 
     private function buildWithSettings(array $permissions): PermissionsSettings
@@ -195,6 +198,8 @@ class PermissionsSettingsTest extends TestCase
             'too long'              => [['roles' => [str_repeat('r', 65)]], $rolesCode],
             'square brackets'       => [['roles' => ['a[b]']], $rolesCode],
             'closing bracket'       => [['roles' => ['ab]']], $rolesCode],
+            'role does not exist'   => [['roles' => ['editor', 'dummy-role']], $rolesCode],
+            'other role does not exist' => [['other_roles' => 'editor, dummy-role'], $rolesCode],
             'bracket in other roles' => [['other_roles' => 'editor, a[b'], $rolesCode],
             'other roles not text'  => [['other_roles' => ['x']], $rolesCode],
             'other roles with html' => [['other_roles' => 'editor, <b>'], $rolesCode],
@@ -446,6 +451,8 @@ class PermissionsSettingsTest extends TestCase
         return [
             'lifetime' => [['permission_token_lifetime' => ['roles' => [$role => ['jwt_ttl' => '10', 'refresh_ttl' => '']]]]],
             'IP list'  => [['permission_role_ips' => ['roles' => [$role => '10.0.0.1']]]],
+            'lifetime, role does not exist' => [['permission_token_lifetime' => ['roles' => ['dummy-role' => ['jwt_ttl' => '10']]]]],
+            'IP list, role does not exist'  => [['permission_role_ips' => ['roles' => ['dummy-role' => '10.0.0.1']]]],
         ];
     }
 

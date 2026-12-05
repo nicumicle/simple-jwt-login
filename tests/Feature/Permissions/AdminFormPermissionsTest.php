@@ -41,10 +41,10 @@ class AdminFormPermissionsTest extends FeatureTestCase
                     'enabled'       => '1',
                     'mode'          => 'allow',
                     'roles][]'      => ['editor', 'subscriber'],
-                    'other_roles'   => ' ' . $custom . ', Shop Manager ,editor,, ',
+                    'other_roles'   => ' ' . $custom . ', author ,editor,, ',
                     'block_no_role' => '1',
                 ],
-                ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor', 'subscriber', $custom, 'Shop Manager'], 'block_no_role' => true],
+                ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor', 'subscriber', $custom, 'author'], 'block_no_role' => true],
             ],
             'other roles only' => [
                 ['mode' => 'deny', 'other_roles' => $custom],
@@ -149,6 +149,30 @@ class AdminFormPermissionsTest extends FeatureTestCase
                 ['permission_role_ips[roles][a[b]]' => '10.0.0.1'],
                 $rolesError,
             ],
+            'unknown role picked (24001)'         => [
+                ['permission_get_jwt[roles][]' => ['dummy-role']],
+                'Role &quot;dummy-role&quot; does not exist in WordPress.',
+            ],
+            'unknown role next to a known one (24001)' => [
+                ['permission_api_keys[roles][]' => ['editor', 'dummy-role']],
+                'Role &quot;dummy-role&quot; does not exist in WordPress.',
+            ],
+            'role names are case-sensitive (24001)' => [
+                ['permission_reset_password[roles][]' => ['Editor']],
+                'Role &quot;Editor&quot; does not exist in WordPress.',
+            ],
+            'unknown role in other roles (24001)' => [
+                ['permission_autologin[other_roles]' => 'Shop Manager'],
+                'Role &quot;Shop Manager&quot; does not exist in WordPress.',
+            ],
+            'unknown role with a lifetime (24001)' => [
+                ['permission_token_lifetime[roles][dummy-role][jwt_ttl]' => '15'],
+                'Role &quot;dummy-role&quot; does not exist in WordPress.',
+            ],
+            'unknown role with allowed IPs (24001)' => [
+                ['permission_role_ips[roles][dummy-role]' => '10.0.0.1'],
+                'Role &quot;dummy-role&quot; does not exist in WordPress.',
+            ],
             'host name as IP (24004)'             => [
                 ['permission_role_ips[roles][editor]' => 'example.com'],
                 'Allowed IPs per role must be IP addresses separated by commas',
@@ -192,20 +216,30 @@ class AdminFormPermissionsTest extends FeatureTestCase
         foreach (self::ACTIONS as $action) {
             $card = $pane . '//div[@id="sjl-permission-' . $action . '"]';
             $this->assertSame(1, $xpath->query($card)->length, $action);
-            foreach (['enabled', 'mode', 'other_roles', 'block_no_role'] as $field) {
+            foreach (['enabled', 'mode', 'block_no_role'] as $field) {
                 $this->assertGreaterThan(0, $xpath->query($card . '//*[@name="permission_' . $action . '[' . $field . ']"]')->length, $action . ' ' . $field);
             }
-            $this->assertGreaterThan(3, $xpath->query($card . '//input[@name="permission_' . $action . '[roles][]"]')->length);
+            // Nothing saved: no role is rendered, only the picker that adds them.
+            $this->assertSame(0, $xpath->query($card . '//input[@name="permission_' . $action . '[roles][]"]')->length);
+            $this->assertSame(1, $xpath->query(
+                $card . '//div[@data-name="permission_' . $action . '[roles][]"]//input[@list="sjl-role-options"][not(@name)]'
+            )->length, $action . ' role picker');
             $this->assertSame(
-                ['deny' => 'Deny checked roles', 'allow' => 'Allow only checked roles'],
+                ['deny' => 'Deny selected roles', 'allow' => 'Allow only selected roles'],
                 $this->options($xpath, $card . '//select[@name="permission_' . $action . '[mode]"]')
             );
         }
         $this->assertSame(1, $xpath->query(
             $pane . '//div[@id="sjl-permission-get_jwt"]//a[@data-sjl-tab="' . SettingsErrors::PREFIX_PROTECT_ENDPOINTS . '"]'
         )->length, 'link to Protect Endpoints');
-        $this->assertGreaterThan(3, $xpath->query($pane . '//div[@id="sjl-permission-token-lifetime"]//input[contains(@name, "[jwt_ttl]")]')->length);
-        $this->assertGreaterThan(3, $xpath->query($pane . '//div[@id="sjl-permission-role-ips"]//input[starts-with(@name, "permission_role_ips[roles]")]')->length);
+        $this->assertGreaterThan(3, $xpath->query($pane . '//datalist[@id="sjl-role-options"]/option')->length, 'role suggestions');
+        $this->assertSame(1, $xpath->query($pane . '//datalist[@id="sjl-role-options"]/option[@value="editor"][@data-name="Editor"]')->length);
+        foreach (['token-lifetime' => 'permission_token_lifetime', 'role-ips' => 'permission_role_ips'] as $cardId => $base) {
+            $card = $pane . '//div[@id="sjl-permission-' . $cardId . '"]';
+            $this->assertSame(0, $xpath->query($card . '//input[starts-with(@name, "' . $base . '[roles]")]')->length, $cardId . ' rows');
+            $this->assertSame(1, $xpath->query($card . '//button[@data-base="' . $base . '"]')->length, $cardId . ' add button');
+            $this->assertGreaterThan(0, $xpath->query($card . '//template//input[@data-field][@name=""]')->length, $cardId . ' row template');
+        }
         $this->assertSame(0, $xpath->query('//div[@id="auth-tab-login"]//*[starts-with(@name, "permission_")]')->length);
 
         $ids = [];
@@ -215,18 +249,60 @@ class AdminFormPermissionsTest extends FeatureTestCase
         $this->assertSame([], array_values(array_diff_assoc($ids, array_unique($ids))), 'Duplicate ids');
     }
 
-    #[TestDox('Saving the Authentication page keeps every permission, also of roles that are not registered')]
+    #[TestDox('The Permissions page renders only the saved roles: chips in the rule cards, rows in the lifetime and IP cards')]
+    public function testPermissionsPageRendersOnlyTheSavedRoles(): void
+    {
+        $this->openForm(SettingsErrors::PREFIX_PERMISSIONS, [
+            'get_jwt'        => ['enabled' => true, 'mode' => 'deny', 'roles' => ['editor', 'Not Registered']],
+            'token_lifetime' => ['enabled' => true, 'roles' => ['author' => ['jwt_ttl' => 15]]],
+            'role_ips'       => ['enabled' => true, 'roles' => ['Not Registered' => '10.0.0.1']],
+        ]);
+        $xpath = $this->xpath((string) $this->client->request('GET', self::API_URL . self::PAGE, ['cookies' => $this->jar])->getBody());
+        $pane  = '//div[@id="simple-jwt-login-tab-permissions"]';
+
+        $chips = [];
+        foreach ($xpath->query($pane . '//div[@id="sjl-permission-get_jwt"]//span[@class="sjl-role-chip" or @class="sjl-role-chip is-unregistered"]') as $chip) {
+            $chips[] = [trim($chip->textContent), $chip->getAttribute('class')];
+        }
+        $this->assertSame([['Editor', 'sjl-role-chip'], ['Not Registered', 'sjl-role-chip is-unregistered']], $chips);
+        $this->assertSame(0, $xpath->query($pane . '//div[@id="sjl-permission-autologin"]//span[contains(@class, "sjl-role-chip")]')->length);
+        $this->assertSame(
+            ['permission_token_lifetime[roles][author][jwt_ttl]', 'permission_token_lifetime[roles][author][refresh_ttl]'],
+            $this->names($xpath, $pane . '//div[@id="sjl-permission-token-lifetime"]//input[starts-with(@name, "permission_token_lifetime[roles]")]')
+        );
+        $this->assertSame(
+            ['permission_role_ips[roles][Not Registered]'],
+            $this->names($xpath, $pane . '//div[@id="sjl-permission-role-ips"]//input[starts-with(@name, "permission_role_ips[roles]")]')
+        );
+    }
+
+    #[TestDox('A form cut short by PHP max_input_vars is refused and changes nothing')]
+    public function testCutOffFormIsRefused(): void
+    {
+        $form = $this->openForm(SettingsErrors::PREFIX_PERMISSIONS);
+        $this->assertSame('1', $form['sjl_form_complete'], 'The marker is in the form.');
+        $before = $this->getWpOptionValue('simple_jwt_login_settings');
+        unset($form['sjl_form_complete']);
+
+        $html = $this->postForm($form, ['permission_get_jwt[enabled]' => '1']);
+
+        $this->assertStringContainsString('The settings were not saved: the form has more fields than PHP accepts (max_input_vars = ', $html);
+        $this->assertStringNotContainsString('Settings successfully saved', $html);
+        $this->assertSame($before, $this->getWpOptionValue('simple_jwt_login_settings'));
+    }
+
+    #[TestDox('Saving the Authentication page keeps every permission')]
     public function testSavingTheAuthenticationPageKeepsThePermissions(): void
     {
         $permissions = [
-            'get_jwt'        => ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor', self::$customRole, 'Not Registered'], 'block_no_role' => true],
+            'get_jwt'        => ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor', self::$customRole], 'block_no_role' => true],
             'autologin'      => ['enabled' => true, 'mode' => 'deny', 'roles' => ['subscriber'], 'block_no_role' => false],
             'reset_password' => ['enabled' => false, 'mode' => 'allow', 'roles' => [], 'block_no_role' => true],
             'delete_user'    => ['enabled' => true, 'mode' => 'deny', 'roles' => ['administrator'], 'block_no_role' => false],
             'api_keys'       => ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor'], 'block_no_role' => false],
-            'oauth'          => ['enabled' => false, 'mode' => 'deny', 'roles' => ['Not Registered'], 'block_no_role' => false],
-            'token_lifetime' => ['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => 15], 'Not Registered' => ['refresh_ttl' => 30]]],
-            'role_ips'       => ['enabled' => true, 'roles' => ['Not Registered' => '10.0.0.1', 'editor' => '10.0.*.*']],
+            'oauth'          => ['enabled' => false, 'mode' => 'deny', 'roles' => ['author'], 'block_no_role' => false],
+            'token_lifetime' => ['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => 15], 'author' => ['refresh_ttl' => 30]]],
+            'role_ips'       => ['enabled' => true, 'roles' => ['author' => '10.0.0.1', 'editor' => '10.0.*.*']],
         ];
         $form = $this->openForm(SettingsErrors::PREFIX_AUTHENTICATION, $permissions);
 
@@ -236,6 +312,26 @@ class AdminFormPermissionsTest extends FeatureTestCase
         $settings = json_decode((string) $this->getWpOptionValue('simple_jwt_login_settings'), true);
         $this->assertSame('77', $settings['authorization']['ttl']);
         $this->assertSamePermissions($permissions, $this->storedPermissions());
+    }
+
+    #[TestDox('A saved role that is no longer registered blocks saving, until it is removed')]
+    public function testASavedRoleThatIsNoLongerRegisteredBlocksSaving(): void
+    {
+        $form   = $this->openForm(SettingsErrors::PREFIX_AUTHENTICATION, [
+            'get_jwt' => ['enabled' => true, 'mode' => 'deny', 'roles' => ['editor', 'Not Registered'], 'block_no_role' => false],
+        ]);
+        $before = $this->getWpOptionValue('simple_jwt_login_settings');
+
+        $html = $this->postForm($form, ['jwt_auth_ttl' => '77']);
+
+        $this->assertStringContainsString('Role &quot;Not Registered&quot; does not exist in WordPress.', $html);
+        $this->assertStringNotContainsString('Settings successfully saved', $html);
+        $this->assertSame($before, $this->getWpOptionValue('simple_jwt_login_settings'));
+
+        $html = $this->postForm($form, ['permission_get_jwt[roles][]' => ['editor']]);
+
+        $this->assertStringContainsString('Settings successfully saved', $html);
+        $this->assertSame(['editor'], $this->storedPermissions()['get_jwt']['roles']);
     }
 
     #[TestDox('Saving the Permissions page keeps the authentication settings')]
@@ -270,6 +366,19 @@ class AdminFormPermissionsTest extends FeatureTestCase
         sort($authorization['jwt_payload']);
 
         return $authorization;
+    }
+
+    /**
+     * @return list<string> the name attributes of the matched elements, in page order
+     */
+    private function names(DOMXPath $xpath, string $query): array
+    {
+        $names = [];
+        foreach ($xpath->query($query) as $element) {
+            $names[] = $element->getAttribute('name');
+        }
+
+        return $names;
     }
 
     /**
@@ -351,7 +460,7 @@ class AdminFormPermissionsTest extends FeatureTestCase
 
         $values = [];
         /** @var DOMElement $field */
-        foreach ($xpath->query('//form[@method="post"]//*[self::input or self::select or self::textarea][@name]') as $field) {
+        foreach ($xpath->query('//form[@method="post"]//*[self::input or self::select or self::textarea][@name!=""]') as $field) {
             $value = $this->fieldValue($xpath, $field);
             if ($value === null) {
                 continue;

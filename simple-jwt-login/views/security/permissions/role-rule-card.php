@@ -18,11 +18,9 @@ if (! defined('ABSPATH')) {
 
 $ruleId    = 'permission_' . $ruleAction;
 $ruleRoles = $permissions->getRoles($ruleAction);
-// Saved roles that are not registered on this site go to the "Other roles" field.
-$ruleOther = array_diff($ruleRoles, array_map('strval', array_keys($roleNames)));
 $ruleModes = [
-    PermissionsSettings::MODE_DENY  => __('Deny checked roles', 'simple-jwt-login'),
-    PermissionsSettings::MODE_ALLOW => __('Allow only checked roles', 'simple-jwt-login'),
+    PermissionsSettings::MODE_DENY  => __('Deny selected roles', 'simple-jwt-login'),
+    PermissionsSettings::MODE_ALLOW => __('Allow only selected roles', 'simple-jwt-login'),
 ];
 ?>
 <div class="sjl-gen-card sjl-permission-card" id="sjl-permission-<?php echo esc_attr($ruleAction); ?>">
@@ -76,41 +74,45 @@ $ruleModes = [
                     <?php } ?>
                 </select>
                 <p class="sjl-gen-feature-desc">
-                    <?php echo esc_html__('With no role checked and no other roles, nobody is restricted, in both modes.', 'simple-jwt-login'); ?>
+                    <?php echo esc_html__('With no role selected, nobody is restricted, in both modes.', 'simple-jwt-login'); ?>
                 </p>
             </div>
 
             <div class="sjl-role-restriction">
-                <span class="sjl-gen-feature-label"><?php echo esc_html__('Roles', 'simple-jwt-login'); ?></span>
-                <div class="sjl-role-grid">
-                    <?php foreach ($roleNames as $roleSlug => $roleName) { ?>
-                        <label class="sjl-role-card" title="<?php echo esc_attr($roleSlug); ?>">
-                            <input type="checkbox" class="sjl-role-card-check"
-                                name="<?php echo esc_attr($ruleId); ?>[roles][]"
-                                value="<?php echo esc_attr($roleSlug); ?>"
-                                <?php echo in_array((string) $roleSlug, $ruleRoles, true) ? 'checked' : ''; ?>
-                            />
-                            <span class="sjl-role-card-text">
-                                <span class="sjl-role-card-name"><?php echo esc_html(translate_user_role($roleName)); ?></span>
-                                <span class="sjl-role-card-slug"><?php echo esc_html($roleSlug); ?></span>
-                            </span>
-                        </label>
-                    <?php } ?>
-                </div>
-            </div>
-
-            <div class="sjl-role-restriction">
-                <label class="sjl-gen-feature-label" for="<?php echo esc_attr($ruleId); ?>_other_roles">
-                    <?php echo esc_html__('Other roles', 'simple-jwt-login'); ?>
+                <label class="sjl-gen-feature-label" for="<?php echo esc_attr($ruleId); ?>_role_search">
+                    <?php echo esc_html__('Roles', 'simple-jwt-login'); ?>
                 </label>
-                <input type="text" class="form-control sjl-role-other-input"
-                    name="<?php echo esc_attr($ruleId); ?>[other_roles]"
-                    id="<?php echo esc_attr($ruleId); ?>_other_roles"
-                    value="<?php echo esc_attr(implode(', ', $ruleOther)); ?>"
-                    placeholder="<?php echo esc_attr__('for example: disabled, pending_member', 'simple-jwt-login'); ?>"
-                />
+                <div class="sjl-role-picker" data-name="<?php echo esc_attr($ruleId); ?>[roles][]"
+                    data-remove-label="<?php
+                        /* translators: %s: role name */
+                        echo esc_attr__('Remove %s', 'simple-jwt-login');
+                    ?>"
+                >
+                    <div class="sjl-role-chips">
+                        <?php foreach ($ruleRoles as $roleSlug) {
+                            $roleSlug = (string) $roleSlug;
+                            $chipName = isset($roleNames[$roleSlug]) ? translate_user_role($roleNames[$roleSlug]) : $roleSlug;
+                            ?>
+                            <span class="sjl-role-chip<?php echo isset($roleNames[$roleSlug]) ? '' : ' is-unregistered'; ?>" title="<?php echo esc_attr($roleSlug); ?>">
+                                <span class="sjl-role-chip-name"><?php echo esc_html($chipName); ?></span>
+                                <input type="hidden" name="<?php echo esc_attr($ruleId); ?>[roles][]" value="<?php echo esc_attr($roleSlug); ?>" />
+                                <button type="button" class="sjl-role-chip-remove"
+                                    aria-label="<?php echo esc_attr(sprintf(
+                                        /* translators: %s: role name */
+                                        __('Remove %s', 'simple-jwt-login'),
+                                        $chipName
+                                    )); ?>"
+                                ><span class="dashicons dashicons-no-alt"></span></button>
+                            </span>
+                        <?php } ?>
+                    </div>
+                    <input type="text" class="form-control sjl-role-picker-input" autocomplete="off"
+                        id="<?php echo esc_attr($ruleId); ?>_role_search" list="sjl-role-options"
+                        placeholder="<?php echo esc_attr__('Search roles, or type a role name and press Enter', 'simple-jwt-login'); ?>"
+                    />
+                </div>
                 <p class="sjl-gen-feature-desc">
-                    <?php echo esc_html__('Comma-separated role names that are not registered on this site yet. Names are matched exactly (case-sensitive).', 'simple-jwt-login'); ?>
+                    <?php echo esc_html__('Roles not registered on this site can be typed too. Names are matched exactly (case-sensitive).', 'simple-jwt-login'); ?>
                 </p>
             </div>
 

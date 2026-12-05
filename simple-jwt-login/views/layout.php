@@ -267,6 +267,8 @@ $sidebarGroups = SettingsTabRegistry::sidebar();
         </div>
         <!-- /.container -->
     </div>
+    <?php // Keep last: PHP drops the fields after max_input_vars, so a missing marker means a cut-off form. ?>
+    <input type="hidden" name="sjl_form_complete" value="1"/>
 </form>
 
 <script>

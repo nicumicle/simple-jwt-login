@@ -1149,6 +1149,13 @@ if (!function_exists('wp_remote_post')) {
     }
 }
 
+if (!function_exists('_n')) {
+    function _n($single, $plural, $number, $domain = 'default')
+    {
+        return $number === 1 ? $single : $plural;
+    }
+}
+
 if (!function_exists('wp_roles')) {
     function wp_roles()
     {

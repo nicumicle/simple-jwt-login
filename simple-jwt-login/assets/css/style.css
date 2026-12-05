@@ -1251,110 +1251,115 @@
     margin-bottom: 16px;
 }
 
-#simple-jwt-login .sjl-role-mode-select,
-#simple-jwt-login .sjl-role-other-input {
+#simple-jwt-login .sjl-role-mode-select {
     max-width: 400px;
     margin: 4px 0;
 }
 
-#simple-jwt-login .sjl-role-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 8px;
-    margin: 6px 0;
-}
-
-/* Role card: neutral when unchecked, primary accent when checked */
-#simple-jwt-login .sjl-role-card {
+/* Role picker: chosen roles as chips, plus a search box backed by #sjl-role-options */
+#simple-jwt-login .sjl-role-picker {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    min-width: 0;
-    margin: 0;
-    padding: 8px 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: 640px;
+    margin: 6px 0;
+    padding: 6px;
     border: 1px solid var(--sjl-border);
     border-radius: var(--sjl-radius-sm);
     background: #fff;
-    cursor: pointer;
-    transition: border-color 0.1s, background 0.1s;
 }
 
-#simple-jwt-login .sjl-role-card:hover {
-    border-color: var(--sjl-border-mid);
-    background: var(--sjl-bg-card);
-}
-
-#simple-jwt-login .sjl-role-card:has(.sjl-role-card-check:checked) {
+#simple-jwt-login .sjl-role-picker:focus-within {
     border-color: var(--sjl-primary);
+}
+
+#simple-jwt-login .sjl-role-chips {
+    display: contents;
+}
+
+#simple-jwt-login .sjl-role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 220px;
+    padding: 2px 2px 2px 8px;
+    border: 1px solid var(--sjl-primary);
+    border-radius: 999px;
     /* Light tint of --sjl-primary (#263544) */
     background: rgba(38, 53, 68, 0.05);
+    font-size: 12px;
+    color: var(--sjl-text);
 }
 
-#simple-jwt-login .sjl-role-card-check {
-    -webkit-appearance: none;
-    appearance: none;
-    flex-shrink: 0;
-    position: relative;
-    width: 16px;
-    height: 16px;
-    margin: 1px 0 0;
-    border: 1px solid var(--sjl-border-mid);
-    border-radius: 3px;
-    background: #fff;
-    box-shadow: none;
-    cursor: pointer;
+/* Typed role that is not registered on this site */
+#simple-jwt-login .sjl-role-chip.is-unregistered {
+    border-style: dashed;
+    font-family: Menlo, Consolas, monospace;
 }
 
-#simple-jwt-login .sjl-role-card-check:checked {
-    border-color: var(--sjl-primary);
-    background: var(--sjl-primary);
-}
-
-/* WordPress admin draws its own check mark in ::before */
-#simple-jwt-login .sjl-role-card-check:checked::before {
-    content: none;
-}
-
-#simple-jwt-login .sjl-role-card-check:checked::after {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 1px;
-    width: 4px;
-    height: 9px;
-    border: solid #fff;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-#simple-jwt-login .sjl-role-card-check:focus-visible {
-    outline: 2px solid var(--sjl-primary);
-    outline-offset: 1px;
-}
-
-#simple-jwt-login .sjl-role-card-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-#simple-jwt-login .sjl-role-card-name,
-#simple-jwt-login .sjl-role-card-slug {
+#simple-jwt-login .sjl-role-chip-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#simple-jwt-login .sjl-role-card-name {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--sjl-text);
+#simple-jwt-login .sjl-role-chip-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--sjl-text-muted);
+    cursor: pointer;
+    line-height: 1;
 }
 
-#simple-jwt-login .sjl-role-card-slug {
-    font-family: Menlo, Consolas, monospace;
-    font-size: 11px;
-    color: var(--sjl-text-muted);
+#simple-jwt-login .sjl-role-chip-remove:hover,
+#simple-jwt-login .sjl-role-chip-remove:focus-visible {
+    color: #d63638;
+    background: #fef2f2;
+}
+
+#simple-jwt-login .sjl-role-chip-remove .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+#simple-jwt-login .sjl-role-picker .sjl-role-picker-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+#simple-jwt-login .sjl-role-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#simple-jwt-login .sjl-role-add-input {
+    flex: 0 1 280px;
+    min-width: 0;
+}
+
+#simple-jwt-login .sjl-role-add-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#simple-jwt-login .sjl-role-add-button .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 1;
 }
 
 /* Dimmed while the card's switch is off (scripts.js) */

@@ -195,6 +195,21 @@
     background: #1e2330;
 }
 
+/* ── Security > Permissions role picker ── */
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-picker,
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-picker .sjl-role-picker-input.form-control {
+    background: #1e2330;
+}
+
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-chip {
+    background: rgba(125, 179, 217, 0.12);
+}
+
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-chip-remove:hover,
+#simple-jwt-login[data-sjl-theme="dark"] .sjl-role-chip-remove:focus-visible {
+    background: rgba(214, 54, 56, 0.15);
+}
+
 /* ── Hooks ── */
 #simple-jwt-login[data-sjl-theme="dark"] .sjl-hook-item {
     background: #1e2330;

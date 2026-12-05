@@ -51,6 +51,21 @@ $ruleCards   = [
     ],
 ];
 
+// One suggestion list for every role picker. No user counts: count_users() takes seconds on large sites.
+$roleOptions = [];
+foreach ($roleNames as $roleSlug => $roleName) {
+    $roleOptions[(string) $roleSlug] = translate_user_role($roleName);
+}
+natcasesort($roleOptions);
+?>
+<datalist id="sjl-role-options">
+    <?php foreach ($roleOptions as $roleSlug => $roleLabel) { ?>
+        <option value="<?php echo esc_attr((string) $roleSlug); ?>" data-name="<?php echo esc_attr($roleLabel); ?>"
+            label="<?php echo esc_attr($roleLabel); ?>"
+        ></option>
+    <?php } ?>
+</datalist>
+<?php
 foreach ($ruleCards as $ruleAction => $ruleCard) {
     include __DIR__ . '/permissions/role-rule-card.php';
 }
@@ -58,15 +73,6 @@ foreach ($ruleCards as $ruleAction => $ruleCard) {
 $lifetimes    = $permissions->getTokenLifetimes();
 $roleIps      = $permissions->getRoleIps();
 $authSettings = $jwtSettings->getAuthenticationSettings();
-// Saved values of roles that are not registered (any more) keep a row, so a save does not drop them.
-$lifetimeRoles = $roleNames;
-foreach (array_keys($lifetimes) as $savedRole) {
-    $lifetimeRoles += [(string) $savedRole => (string) $savedRole];
-}
-$ipRoles = $roleNames;
-foreach (array_keys($roleIps) as $savedRole) {
-    $ipRoles += [(string) $savedRole => (string) $savedRole];
-}
 ?>
 <div class="sjl-gen-card sjl-permission-card" id="sjl-permission-token-lifetime">
     <div class="sjl-gen-card-header">
@@ -76,7 +82,7 @@ foreach (array_keys($roleIps) as $savedRole) {
             <p class="sjl-gen-card-desc">
                 <?php echo esc_html(sprintf(
                     /* translators: 1: global JWT lifetime in minutes, 2: global refresh token lifetime in minutes */
-                    __('Minutes. Empty uses the global lifetime (JWT: %1$d, refresh token: %2$d). A user with several roles gets the shortest lifetime of its roles.', 'simple-jwt-login'),
+                    __('Minutes. Roles without a row, or an empty field, use the global lifetime (JWT: %1$d, refresh token: %2$d). A user with several roles gets the shortest lifetime of its roles.', 'simple-jwt-login'),
                     (int) $authSettings->getAuthJwtTtl(),
                     (int) $authSettings->getAuthJwtRefreshTtl()
                 )); ?>
@@ -102,32 +108,32 @@ foreach (array_keys($roleIps) as $savedRole) {
             </div>
         </div>
         <div class="sjl-role-restriction-fields sjl-permission-fields">
-            <?php foreach ($lifetimeRoles as $roleSlug => $roleName) {
-                $roleSlug  = (string) $roleSlug;
-                $fieldName = 'permission_token_lifetime[roles][' . $roleSlug . ']';
-                // Role names may hold spaces or dots: a hash keeps the ids unique and valid.
-                $fieldId   = 'permission_token_lifetime_' . substr(md5($roleSlug), 0, 10);
+            <div class="sjl-role-value-rows">
+                <?php foreach ($lifetimes as $rowRole => $rowValue) {
+                    $rowRole    = (string) $rowRole;
+                    $rowLabel   = isset($roleNames[$rowRole]) ? translate_user_role($roleNames[$rowRole]) : $rowRole;
+                    $rowSection = PermissionsSettings::TOKEN_LIFETIME;
+                    include __DIR__ . '/permissions/role-value-row.php';
+                } ?>
+            </div>
+            <div class="sjl-role-add">
+                <input type="text" class="form-control sjl-role-add-input" autocomplete="off" list="sjl-role-options"
+                    aria-label="<?php echo esc_attr__('Role to add', 'simple-jwt-login'); ?>"
+                    placeholder="<?php echo esc_attr__('Search roles, or type a role name', 'simple-jwt-login'); ?>"
+                />
+                <button type="button" class="button sjl-role-add-button"
+                    data-base="<?php echo esc_attr(PermissionsSettings::POST_PREFIX . PermissionsSettings::TOKEN_LIFETIME); ?>"
+                ><span class="dashicons dashicons-plus-alt2"></span><?php echo esc_html__('Add role', 'simple-jwt-login'); ?></button>
+            </div>
+            <template class="sjl-role-value-template">
+                <?php
+                $rowRole    = null;
+                $rowLabel   = '';
+                $rowValue   = '';
+                $rowSection = PermissionsSettings::TOKEN_LIFETIME;
+                include __DIR__ . '/permissions/role-value-row.php';
                 ?>
-                <div class="sjl-role-value-row">
-                    <span class="sjl-role-value-name" title="<?php echo esc_attr($roleSlug); ?>">
-                        <?php echo esc_html(translate_user_role($roleName)); ?>
-                    </span>
-                    <label class="sjl-role-value-field" for="<?php echo esc_attr($fieldId); ?>_jwt">
-                        <span><?php echo esc_html__('JWT', 'simple-jwt-login'); ?></span>
-                        <input type="number" min="1" max="<?php echo esc_attr((string) PermissionsSettings::MAX_LIFETIME_MINUTES); ?>" step="1" class="form-control"
-                            name="<?php echo esc_attr($fieldName); ?>[jwt_ttl]" id="<?php echo esc_attr($fieldId); ?>_jwt"
-                            value="<?php echo isset($lifetimes[$roleSlug]['jwt_ttl']) ? esc_attr((string) $lifetimes[$roleSlug]['jwt_ttl']) : ''; ?>"
-                        />
-                    </label>
-                    <label class="sjl-role-value-field" for="<?php echo esc_attr($fieldId); ?>_refresh">
-                        <span><?php echo esc_html__('Refresh', 'simple-jwt-login'); ?></span>
-                        <input type="number" min="1" max="<?php echo esc_attr((string) PermissionsSettings::MAX_LIFETIME_MINUTES); ?>" step="1" class="form-control"
-                            name="<?php echo esc_attr($fieldName); ?>[refresh_ttl]" id="<?php echo esc_attr($fieldId); ?>_refresh"
-                            value="<?php echo isset($lifetimes[$roleSlug]['refresh_ttl']) ? esc_attr((string) $lifetimes[$roleSlug]['refresh_ttl']) : ''; ?>"
-                        />
-                    </label>
-                </div>
-            <?php } ?>
+            </template>
         </div>
     </div>
 </div>
@@ -138,7 +144,7 @@ foreach (array_keys($roleIps) as $savedRole) {
         <div>
             <h3 class="sjl-gen-card-title"><?php echo esc_html__('Allowed IPs per role', 'simple-jwt-login'); ?></h3>
             <p class="sjl-gen-card-desc">
-                <?php echo esc_html__('Checked when getting a JWT and on auto-login, after the password. Same format as the other allowed IP fields: comma-separated, wildcards like 10.0.*.* allowed. Empty = no limit. The client IP must be allowed by every role of the user that has a list; the global allowed IPs still apply.', 'simple-jwt-login'); ?>
+                <?php echo esc_html__('Checked when getting a JWT and on auto-login, after the password. Same format as the other allowed IP fields: comma-separated, wildcards like 10.0.*.* allowed. Roles without a row have no limit. The client IP must be allowed by every role of the user that has a list; the global allowed IPs still apply.', 'simple-jwt-login'); ?>
             </p>
         </div>
     </div>
@@ -161,22 +167,32 @@ foreach (array_keys($roleIps) as $savedRole) {
             </div>
         </div>
         <div class="sjl-role-restriction-fields sjl-permission-fields">
-            <?php foreach ($ipRoles as $roleSlug => $roleName) {
-                $roleSlug = (string) $roleSlug;
-                $fieldId  = 'permission_role_ips_' . substr(md5($roleSlug), 0, 10);
+            <div class="sjl-role-value-rows">
+                <?php foreach ($roleIps as $rowRole => $rowValue) {
+                    $rowRole    = (string) $rowRole;
+                    $rowLabel   = isset($roleNames[$rowRole]) ? translate_user_role($roleNames[$rowRole]) : $rowRole;
+                    $rowSection = PermissionsSettings::ROLE_IPS;
+                    include __DIR__ . '/permissions/role-value-row.php';
+                } ?>
+            </div>
+            <div class="sjl-role-add">
+                <input type="text" class="form-control sjl-role-add-input" autocomplete="off" list="sjl-role-options"
+                    aria-label="<?php echo esc_attr__('Role to add', 'simple-jwt-login'); ?>"
+                    placeholder="<?php echo esc_attr__('Search roles, or type a role name', 'simple-jwt-login'); ?>"
+                />
+                <button type="button" class="button sjl-role-add-button"
+                    data-base="<?php echo esc_attr(PermissionsSettings::POST_PREFIX . PermissionsSettings::ROLE_IPS); ?>"
+                ><span class="dashicons dashicons-plus-alt2"></span><?php echo esc_html__('Add role', 'simple-jwt-login'); ?></button>
+            </div>
+            <template class="sjl-role-value-template">
+                <?php
+                $rowRole    = null;
+                $rowLabel   = '';
+                $rowValue   = '';
+                $rowSection = PermissionsSettings::ROLE_IPS;
+                include __DIR__ . '/permissions/role-value-row.php';
                 ?>
-                <div class="sjl-role-value-row">
-                    <label class="sjl-role-value-name" for="<?php echo esc_attr($fieldId); ?>" title="<?php echo esc_attr($roleSlug); ?>">
-                        <?php echo esc_html(translate_user_role($roleName)); ?>
-                    </label>
-                    <input type="text" class="form-control sjl-role-value-ips"
-                        name="<?php echo esc_attr('permission_role_ips[roles][' . $roleSlug . ']'); ?>"
-                        id="<?php echo esc_attr($fieldId); ?>"
-                        value="<?php echo isset($roleIps[$roleSlug]) ? esc_attr($roleIps[$roleSlug]) : ''; ?>"
-                        placeholder="<?php echo esc_attr__('for example: 10.0.0.1, 192.168.*.*', 'simple-jwt-login'); ?>"
-                    />
-                </div>
-            <?php } ?>
+            </template>
         </div>
     </div>
 </div>

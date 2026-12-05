@@ -400,8 +400,21 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
      */
     private function assertValidRole($role)
     {
-        if (self::isValidRole($role)) {
+        if (self::isValidRole($role) && $this->wordPressData->roleExists(trim($role))) {
             return;
+        }
+        if (self::isValidRole($role)) {
+            throw new Exception(
+                sprintf(
+                    /* translators: %s: WordPress role name/slug that was not found. */
+                    esc_html__('Role "%s" does not exist in WordPress.', 'simple-jwt-login'),
+                    esc_html(trim($role))
+                ),
+                absint($this->settingsErrors->generateCode(
+                    SettingsErrors::PREFIX_PERMISSIONS,
+                    SettingsErrors::ERR_PERMISSIONS_INVALID_ROLES
+                ))
+            );
         }
 
         throw new Exception(

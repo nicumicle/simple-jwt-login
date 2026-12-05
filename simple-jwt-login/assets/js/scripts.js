@@ -480,7 +480,7 @@ jQuery(document).ready(
 
         $('#simple-jwt-login #simple-jwt-login-jwt-algorithm, #simple-jwt-login #decryption_source').on(
             'change',
-            function (e) {
+            function () {
                 sjlBindDecryptionKey();
             }
         );

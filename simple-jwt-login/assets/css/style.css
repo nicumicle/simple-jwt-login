@@ -36,6 +36,11 @@
 #simple-jwt-login {
     margin: 10px 0;
 
+    /* JWT part color palette (mirrors jwt.io) */
+    --sjl-jwt-header:    #fb015b;
+    --sjl-jwt-payload:   #d63aff;
+    --sjl-jwt-signature: #00b9f1;
+
     /* Plugin design tokens */
     --sjl-primary:      #263544;
     --sjl-text:         #1d2327;
@@ -554,7 +559,7 @@
     padding: 5px 10px;
     border-radius: 0.3em;
     border: 1px solid #ABB;
-    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 #simple-jwt-login .generated-code.sjl-code-file {
@@ -1007,7 +1012,6 @@
     background: #fff;
     padding: 0 4px;
     appearance: auto;
-    -webkit-appearance: auto;
 }
 
 #simple-jwt-login .sjl-endpoint-url-input.form-control {
@@ -1070,7 +1074,6 @@
     background: #fff;
     padding: 0 4px;
     appearance: auto;
-    -webkit-appearance: auto;
 }
 
 /* Column header row for the rules table */
@@ -1177,11 +1180,6 @@
     border: 1px solid #c3d4fb;
 }
 
-#simple-jwt-login .sjl-badge-off {
-    background: #f5f5f5;
-    color: var(--sjl-text-muted);
-    border: 1px solid #ddd;
-}
 
 #simple-jwt-login .sjl-gen-source-session {
     background: #fef3e2;
@@ -1339,12 +1337,9 @@
 
 /* Role suggestions (scripts.js), replaces the browser's datalist popup */
 #simple-jwt-login .sjl-permission-card {
+    position: relative;
     /* The suggestion list may hang below the card */
     overflow: visible;
-}
-
-#simple-jwt-login .sjl-permission-card {
-    position: relative;
 }
 
 #simple-jwt-login .sjl-permission-card:focus-within {
@@ -2370,11 +2365,11 @@
     color: #fff;
     flex-shrink: 0;
 }
-#simple-jwt-login .sjl-method-get   { background: #0073aa; }
-#simple-jwt-login .sjl-method-post  { background: #00a32a; }
-#simple-jwt-login .sjl-method-put   { background: #e4db33; }
-#simple-jwt-login .sjl-method-patch { background: #996800; }
-#simple-jwt-login .sjl-method-delete { background: #c0392b; }
+#simple-jwt-login .sjl-method-get    { background: #2271b1; }
+#simple-jwt-login .sjl-method-post   { background: #00a32a; }
+#simple-jwt-login .sjl-method-put    { background: #b26200; }
+#simple-jwt-login .sjl-method-patch  { background: #996800; }
+#simple-jwt-login .sjl-method-delete { background: #d63638; }
 
 #simple-jwt-login .sjl-event-tags {
     display: flex;
@@ -2823,11 +2818,6 @@
     color: #fff;
 }
 
-#simple-jwt-login .sjl-method-get    { background: #2271b1; }
-#simple-jwt-login .sjl-method-post   { background: #00a32a; }
-#simple-jwt-login .sjl-method-put    { background: #b26200; }
-#simple-jwt-login .sjl-method-delete { background: #d63638; }
-
 #simple-jwt-login .sjl-ak-route {
     font-size: 11px;
     color: var(--sjl-text-meta);
@@ -3200,7 +3190,7 @@
     font-size: 11px;
     font-family: monospace;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     color: var(--sjl-text);
     background: transparent;
     overflow-x: auto;
@@ -3224,7 +3214,7 @@
     font-size: 11px;
     font-family: monospace;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     max-height: 300px;
     overflow-y: auto;
     color: var(--sjl-text);
@@ -3450,13 +3440,6 @@
 /* ============================================
    JWT Decoder
    ============================================ */
-
-/* JWT part color palette (mirrors jwt.io) */
-#simple-jwt-login {
-    --sjl-jwt-header:    #fb015b;
-    --sjl-jwt-payload:   #d63aff;
-    --sjl-jwt-signature: #00b9f1;
-}
 
 #simple-jwt-login .sjl-jwt-decoder {
     padding: 4px 0;

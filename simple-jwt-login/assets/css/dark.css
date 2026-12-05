@@ -333,23 +333,6 @@
     color: var(--sjl-text);
 }
 
-/* ── AI client tabs (MCP connection examples) ── */
-#simple-jwt-login[data-sjl-theme="dark"] .sjl-client-tabs {
-    background: #1e2330;
-    border-color: var(--sjl-border);
-}
-
-#simple-jwt-login[data-sjl-theme="dark"] .sjl-client-tablist {
-    background: var(--sjl-bg-muted);
-    border-bottom-color: var(--sjl-border);
-}
-
-#simple-jwt-login[data-sjl-theme="dark"] .sjl-client-tab.active {
-    background: #1e2330;
-    border-color: var(--sjl-border);
-    border-bottom-color: #1e2330;
-}
-
 /* ── Webhook logs disabled notice ── */
 #simple-jwt-login[data-sjl-theme="dark"] .sjl-logs-disabled-notice {
     background: var(--sjl-bg-card);
@@ -387,11 +370,6 @@
     border-color: #1e3a6e;
 }
 
-#simple-jwt-login[data-sjl-theme="dark"] .sjl-badge-off {
-    background: #1e2330;
-    color: var(--sjl-text-muted);
-    border-color: var(--sjl-border);
-}
 
 #simple-jwt-login[data-sjl-theme="dark"] .sjl-badge-critical {
     background: #3a0f10;

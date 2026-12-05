@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### New
-- New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny selected roles / Allow only selected roles), the roles (picked from a searchable list, or typed for roles not registered on the site) and "Block users with no role". The lifetime and IP cards show a row only for the roles you add, so sites with hundreds of roles keep a short page. Refused requests get HTTP 403:
+- New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny selected roles / Allow only selected roles), the roles (picked from a searchable list of the site's roles; a role that does not exist is refused on save) and "Block users with no role". The lifetime and IP cards show a row only for the roles you add, so sites with hundreds of roles keep a short page. Refused requests get HTTP 403:
   - Who can get a JWT: `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint (error code 134). Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working.
   - Who can use auto-login: `/autologin` (135), before a WordPress session is created. Also "force login after register": a refused role (or IP) is still registered, just not logged in.
   - Whose password can be reset by API: changing the password (136). Sending the code answers a refused role exactly like an unknown email, without creating a code.

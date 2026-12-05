@@ -25,6 +25,7 @@ class SettingsFactory
     const WEBHOOKS_SETTINGS  = 13;
     const API_KEYS_SETTINGS  = 14;
     const THEME_SETTINGS     = 15;
+    const PERMISSIONS_SETTINGS = 16;
 
     /**
      * @return array
@@ -48,13 +49,14 @@ class SettingsFactory
             self::WEBHOOKS_SETTINGS         => 'SimpleJWTLogin\Modules\Settings\WebhooksSettings',
             self::API_KEYS_SETTINGS         => 'SimpleJWTLogin\Modules\Settings\ApiKeysSettings',
             self::THEME_SETTINGS            => 'SimpleJWTLogin\Modules\Settings\ThemeSettings',
+            self::PERMISSIONS_SETTINGS      => 'SimpleJWTLogin\Modules\Settings\PermissionsSettings',
         );
     }
 
     /**
      * @param int $type
      *
-     * @return AuthCodesSettings|AuthenticationSettings|AuditLogSettings|CorsSettings|DeleteUserSettings|GeneralSettings|HooksSettings|JwtRulesSettings|LoginSettings|RegisterSettings|ResetPasswordSettings|ProtectEndpointSettings|IntegrationsSettings|WebhooksSettings|ApiKeysSettings|ThemeSettings
+     * @return AuthCodesSettings|AuthenticationSettings|AuditLogSettings|CorsSettings|DeleteUserSettings|GeneralSettings|HooksSettings|JwtRulesSettings|LoginSettings|RegisterSettings|ResetPasswordSettings|ProtectEndpointSettings|IntegrationsSettings|WebhooksSettings|ApiKeysSettings|ThemeSettings|PermissionsSettings
      * @throws Exception
      */
     public static function getFactory($type)

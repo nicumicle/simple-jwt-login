@@ -114,6 +114,14 @@ class AbilitySettingsPolicyTest extends TestCase
             'other 3rd-party app free'     => [[], 'integrations.3rdparty.wpgraphql.enabled', true, ''],
             'user meta denied by default'  => [[], 'register.allowed_user_meta', false, 'allow_change_roles'],
             'user meta granted'            => [['allow_change_roles' => true], 'register.allowed_user_meta', true, ''],
+            'permissions section denied'   => [[], 'permissions', false, 'allow_change_roles'],
+            'permission rule denied'       => [[], 'permissions.get_jwt.roles', false, 'allow_change_roles'],
+            'any permission action denied' => [[], 'permissions.delete_user.enabled', false, 'allow_change_roles'],
+            'role lifetimes denied'        => [[], 'permissions.token_lifetime.roles.editor.jwt_ttl', false, 'allow_change_roles'],
+            'role IPs denied'              => [[], 'permissions.role_ips.enabled', false, 'allow_change_roles'],
+            'providers do not grant it'    => [['allow_change_auth_providers' => true], 'permissions.oauth.mode', false, 'allow_change_roles'],
+            'permissions granted'          => [['allow_change_roles' => true], 'permissions.role_ips.roles.editor', true, ''],
+            'permissions lookalike free'   => [[], 'permissions_x', true, ''],
             'security stays human-only'    => [['allow_change_roles' => true, 'allow_change_auth_providers' => true], 'general.security.trust_ip_headers', false, ''],
         ];
     }

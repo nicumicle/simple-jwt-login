@@ -16,6 +16,7 @@ use SimpleJWTLogin\Modules\Settings\HooksSettings;
 use SimpleJWTLogin\Modules\Settings\JwtRulesSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\Settings\LoginSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\ProtectEndpointSettings;
 use SimpleJWTLogin\Modules\Settings\RegisterSettings;
 use SimpleJWTLogin\Modules\Settings\ResetPasswordSettings;
@@ -261,6 +262,14 @@ class SimpleJWTLoginSettings
     public function getThemeSettings()
     {
         return $this->getSettingsClassByType(SettingsFactory::THEME_SETTINGS);
+    }
+
+    /**
+     * @return PermissionsSettings
+     */
+    public function getPermissionsSettings()
+    {
+        return $this->getSettingsClassByType(SettingsFactory::PERMISSIONS_SETTINGS);
     }
 
     /**

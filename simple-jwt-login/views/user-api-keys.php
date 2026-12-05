@@ -13,6 +13,7 @@ if (! defined('ABSPATH')) {
 /**
  * @var SimpleJWTLoginSettings $jwtSettings
  * @var ApiKeyRepository $apiKeyRepo
+ * @var bool $canCreateKeys
  */
 
 $namespace   = rtrim($jwtSettings->getGeneralSettings()->getRouteNamespace(), '/');
@@ -50,6 +51,11 @@ $permissionLabels = [
         </div>
     </div>
     <div class="sjl-gen-card-body">
+        <?php if (empty($canCreateKeys)) : ?>
+        <p id="sjl-ak-create-refused" class="mb-0">
+            <?php echo esc_html__('Your role is not allowed to create API keys. Your existing keys keep working.', 'simple-jwt-login'); ?>
+        </p>
+        <?php else : ?>
         <div class="form-group row mb-3">
             <label class="col-sm-2 col-form-label"><?php echo esc_html__('Name', 'simple-jwt-login'); ?></label>
             <div class="col-sm-6">
@@ -84,6 +90,7 @@ $permissionLabels = [
             <?php echo esc_html__('Create API Key', 'simple-jwt-login'); ?>
         </button>
         <span id="sjl-ak-create-msg" class="sjl-ak-msg"></span>
+        <?php endif; ?>
     </div>
 </div>
 

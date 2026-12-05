@@ -124,7 +124,12 @@ class KeyRotation
      */
     public static function graceSeconds(SimpleJWTLoginSettings $jwtSettings)
     {
-        return max(0, (int) $jwtSettings->getAuthenticationSettings()->getAuthJwtTtl()) * 60 + BaseService::JWT_LEEWAY;
+        // A role may get longer-lived JWTs than the global lifetime (Security > Permissions).
+        $ttl = $jwtSettings->getPermissionsSettings()->getLongestJwtTtl(
+            (int) $jwtSettings->getAuthenticationSettings()->getAuthJwtTtl()
+        );
+
+        return max(0, $ttl) * 60 + BaseService::JWT_LEEWAY;
     }
 
     /**

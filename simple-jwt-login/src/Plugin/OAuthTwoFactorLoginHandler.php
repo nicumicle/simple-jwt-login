@@ -4,7 +4,10 @@ namespace SimpleJWTLogin\Plugin;
 
 use Exception;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Jwt\JwtWrapper;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\Wordpress\WordPressRepository;
 use SimpleJWTLogin\Services\AuthenticateService;
@@ -52,6 +55,16 @@ class OAuthTwoFactorLoginHandler
         $this->getVars    = $getVars;
         $this->postVars   = $postVars;
         $this->settings = $settings;
+    }
+
+    /**
+     * @return ServerHelper
+     */
+    protected function getServerHelper()
+    {
+        return $this->settings->getGeneralSettings()->isTrustIpHeadersEnabled()
+            ? ServerHelper::withTrustedProxyHeaders($this->serverVars)
+            : new ServerHelper($this->serverVars);
     }
 
     protected function getBridge()
@@ -138,6 +151,10 @@ class OAuthTwoFactorLoginHandler
 
         $bridge->resetFailedAttempts($userId);
         $bridge->deleteNonce($userId);
+
+        // Security > Permissions again: the role or the client IP may have changed since the challenge.
+        UserRoleRestriction::assertCanPerform($this->settings, $wordPressData, PermissionsSettings::ACTION_OAUTH, $user);
+        UserRoleRestriction::assertIpAllowed($this->settings, $wordPressData, $this->getServerHelper(), $user);
 
         $wordPressData->loginUser($user, null);
         if ($this->settings->getGeneralSettings()->isSafeRedirectEnabled()) {

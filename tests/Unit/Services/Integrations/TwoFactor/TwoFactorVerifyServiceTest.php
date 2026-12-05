@@ -262,6 +262,92 @@ class TwoFactorVerifyServiceTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * [permissions, refused with (null = JWT issued), refresh token lifetime in minutes (global 1440)]
+     */
+    public static function finalJwtPermissionsProvider(): array
+    {
+        return [
+            'defaults'                     => [[], null, 1440],
+            'role refused'                 => [
+                ['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]],
+                ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED,
+                0,
+            ],
+            'IP not allowed for the role'  => [
+                ['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '10.0.0.1']]],
+                ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED,
+                0,
+            ],
+            'refresh lifetime of the role' => [
+                ['token_lifetime' => ['enabled' => true, 'roles' => ['disabled' => ['refresh_ttl' => 45]]]],
+                null,
+                45,
+            ],
+        ];
+    }
+
+    /**
+     * The final JWT after 2FA follows Security > Permissions too, and the interim JWT is used up.
+     */
+    #[DataProvider('finalJwtPermissionsProvider')]
+    public function testFinalJwtFollowsPermissions(array $permissions, ?int $refusedWith, int $refreshMinutes): void
+    {
+        $this->bridgeMock = $this->createMock(TwoFactorBridge::class);
+        $this->bridgeMock->method('isAvailable')->willReturn(true);
+        $this->bridgeMock->method('isRateLimited')->willReturn(false);
+        $this->bridgeMock->method('verifyNonce')->willReturn(true);
+        $this->bridgeMock->expects($this->once())->method('deleteNonce')->with(42);
+
+        $this->wordPressDataMock->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 3,
+            'general'         => ['decryption_key' => self::$jwtSecret],
+            'authorization'   => [
+                'enabled'               => 1,
+                'refresh_token_enabled' => 1,
+                'refresh_token_key'     => 'refresh-key',
+                'refresh_ttl'           => 1440,
+            ],
+            'permissions'     => $permissions,
+        ]));
+        $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user');
+        $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test@test.com');
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['disabled']);
+        $this->wordPressDataMock->method('createResponse')->willReturn(true);
+        $refreshTokenRepo = $this->createMock(\SimpleJWTLogin\Repositories\RefreshToken\Repository::class);
+        $refreshTokenRepo->expects($refusedWith === null ? $this->once() : $this->never())
+            ->method('insert')
+            ->with($this->anything(), $this->anything(), $this->callback(function ($expiresAt) use ($refreshMinutes) {
+                return abs($expiresAt - (time() + $refreshMinutes * 60)) <= 2;
+            }))
+            ->willReturn(true);
+
+        $service = new class extends TwoFactorVerifyService {
+            protected function verifyCodeForProvider($providerClass, $user, $code, $userId)
+            {
+                unset($providerClass, $user, $code, $userId);
+                return true;
+            }
+        };
+
+        if ($refusedWith !== null) {
+            $this->expectException(Exception::class);
+            $this->expectExceptionCode($refusedWith);
+        }
+
+        $result = $service
+            ->withRequest(['JWT' => $this->makeInterimJwt(), 'code' => '123456'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']))
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->withRefreshTokenRepository($refreshTokenRepo)
+            ->withTwoFactorBridge($this->bridgeMock)
+            ->makeAction();
+
+        $this->assertTrue($result);
+    }
+
     public function testJwtPayloadActionHookCannotOverwriteReservedClaims(): void
     {
         /** @var array|null $capturedResponse */

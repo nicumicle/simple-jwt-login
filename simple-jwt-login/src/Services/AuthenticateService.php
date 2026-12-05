@@ -9,6 +9,7 @@ use SimpleJWTLogin\Helpers\Jwt\JwtAudience;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
@@ -84,7 +85,10 @@ class AuthenticateService extends BaseService implements ServiceInterface
 
             switch ($parameter) {
                 case AuthenticationSettings::JWT_PAYLOAD_PARAM_EXP:
-                    $ttl = (int)$authSettings->getAuthJwtTtl() * 60;
+                    $ttl = $jwtSettings->getPermissionsSettings()->getJwtTtlForRoles(
+                        (array) $wordPressData->getUserRoles($user),
+                        (int) $authSettings->getAuthJwtTtl()
+                    ) * 60;
                     $payload[$parameter] = time() + $ttl;
                     break;
                 case AuthenticationSettings::JWT_PAYLOAD_PARAM_ID:
@@ -396,6 +400,22 @@ class AuthenticateService extends BaseService implements ServiceInterface
             );
         }
 
+        // After the password check (no account enumeration), before any 2FA challenge.
+        try {
+            $this->validateUserCan(PermissionsSettings::ACTION_GET_JWT, $user);
+            $this->validateUserIp($user);
+        } catch (Exception $exception) {
+            if ($auditLogSettings->isAuditEventEnabled(AuditEvents::AUTH_LOGIN_FAILED)) {
+                $this->wordPressData->doAction(
+                    SimpleJWTLoginHooks::AUDIT_AUTH_LOGIN_FAILED,
+                    $userId,
+                    $userEmail,
+                    $exception->getMessage()
+                );
+            }
+            throw $exception;
+        }
+
         $challengeResponse = $this->handleTwoFactorChallenge($user);
         if ($challengeResponse !== null) {
             return $challengeResponse;
@@ -427,7 +447,7 @@ class AuthenticateService extends BaseService implements ServiceInterface
 
         if ($authSettings->isRefreshTokenEnabled()) {
             $refreshToken = $this->generateRefreshToken();
-            $this->storeRefreshToken($userId, $refreshToken);
+            $this->storeRefreshToken($userId, $refreshToken, $user);
 
             $responseData['refresh_token'] = $refreshToken;
         }
@@ -612,18 +632,33 @@ class AuthenticateService extends BaseService implements ServiceInterface
      *
      * @param int $userId
      * @param string $refreshToken
+     * @param WP_User $user its roles may shorten the refresh token lifetime
      * @return void
      * @throws Exception
      */
-    protected function storeRefreshToken($userId, $refreshToken)
+    protected function storeRefreshToken($userId, $refreshToken, $user)
     {
-        $expiresAt = time() + ($this->jwtSettings->getAuthenticationSettings()->getAuthJwtRefreshTtl() * 60);
+        $expiresAt = time() + ($this->refreshTtlMinutes($user) * 60);
         if (!$this->tokenRepository->insert($userId, $this->encryptRefreshToken($refreshToken), $expiresAt)) {
             throw new Exception(
                 esc_html(__('Unable to save the refresh token.', 'simple-jwt-login')),
                 absint(ErrorCodes::ERR_REFRESH_TOKEN_STORE_FAILED)
             );
         }
+    }
+
+    /**
+     * Refresh token lifetime of the user: the global one, or a shorter one of its roles (Security > Permissions).
+     *
+     * @param WP_User $user
+     * @return int
+     */
+    protected function refreshTtlMinutes($user)
+    {
+        return $this->jwtSettings->getPermissionsSettings()->getRefreshTtlForRoles(
+            (array) $this->wordPressData->getUserRoles($user),
+            (int) $this->jwtSettings->getAuthenticationSettings()->getAuthJwtRefreshTtl()
+        );
     }
 
     /**

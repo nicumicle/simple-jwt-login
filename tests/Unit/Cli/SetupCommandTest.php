@@ -9,6 +9,7 @@ use SimpleJWTLogin\Cli\SetupCommand;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\Settings\GeneralSettings;
 use SimpleJWTLogin\Modules\Settings\LoginSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\Wordpress\Repository;
 use WP_CLI;
@@ -132,6 +133,7 @@ class SetupCommandTest extends TestCase
         $jwtSettings->method('getAuthenticationSettings')->willReturn(
             (new AuthenticationSettings())->withWordPressData($wordPressData)->withSettings($stored)
         );
+        $jwtSettings->method('getPermissionsSettings')->willReturn((new PermissionsSettings())->withSettings($stored));
         $jwtSettings->method('saveSettingsArray')->willReturnCallback(function (array $settings) {
             $this->saved[] = $settings;
             return [];

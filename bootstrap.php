@@ -303,6 +303,13 @@ if (!function_exists('sanitize_text_field')) {
         return $value;
     }
 }
+
+if (!function_exists('translate_user_role')) {
+    function translate_user_role($name)
+    {
+        return $name;
+    }
+}
 if (!function_exists('wp_delete_user')) {
     function wp_delete_user($value)
     {
@@ -1139,6 +1146,13 @@ if (!function_exists('wp_remote_retrieve_body')) {
 if (!function_exists('wp_remote_post')) {
     function wp_remote_post($url, $args = [])
     {
+    }
+}
+
+if (!function_exists('_n')) {
+    function _n($single, $plural, $number, $domain = 'default')
+    {
+        return $number === 1 ? $single : $plural;
     }
 }
 

@@ -7,8 +7,11 @@ use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Helpers\Jwt\JwtAudience;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
+use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\UserProperties;
@@ -139,8 +142,10 @@ class RegisterUserService extends BaseService implements ServiceInterface
             );
         }
 
+        // A role refused auto-login or outside its allowed IPs (Security > Permissions) only skips the forced login.
         if ($this->jwtSettings->getLoginSettings()->isAutologinEnabled()
             && $registerSettings->isForceLoginAfterCreateUserEnabled()
+            && $this->isUserAllowed(PermissionsSettings::ACTION_AUTOLOGIN, $user)
         ) {
             $this->wordPressData->loginUser($user, null);
             if ($hooksSettings->isHookEnabled(SimpleJWTLoginHooks::LOGIN_ACTION_NAME)) {
@@ -168,7 +173,8 @@ class RegisterUserService extends BaseService implements ServiceInterface
 
         $userArray['roles'] = $this->wordPressData->getUserRoles($user);
 
-        if ($registerSettings->isJwtEnabled()) {
+        // Registration succeeded: a role that may not get a JWT (Security > Permissions) only leaves it out.
+        if ($registerSettings->isJwtEnabled() && $this->isUserAllowed(PermissionsSettings::ACTION_GET_JWT, $user)) {
             $payload = $this->initPayload($user);
 
             $userArray['jwt'] = $this->getJwtWrapper()->encode(
@@ -358,5 +364,24 @@ class RegisterUserService extends BaseService implements ServiceInterface
             AuthenticationSettings::JWT_PAYLOAD_PARAM_ISS      => $iss,
             AuthenticationSettings::JWT_PAYLOAD_PARAM_JTI      => AuthenticateService::generateJti(),
         ], $authSettings);
+    }
+
+    /**
+     * Security > Permissions: the role rule of the action and the allowed IPs per role.
+     *
+     * @param string $action PermissionsSettings::ACTION_*
+     * @param \WP_User $user
+     * @return bool
+     */
+    private function isUserAllowed($action, $user)
+    {
+        return UserRoleRestriction::canPerform($this->jwtSettings, $this->wordPressData, $action, $user)
+            && UserRoleRestriction::isIpAllowed(
+                $this->jwtSettings,
+                $this->wordPressData,
+                // No server data = unknown client IP: a role with an IP list is refused.
+                $this->serverHelper !== null ? $this->serverHelper : new ServerHelper([]),
+                $user
+            );
     }
 }

@@ -565,6 +565,111 @@ class RegisterUserServiceTest extends TestCase
         $this->assertArrayHasKey('jwt', $result['data']);
     }
 
+    /**
+     * @return array<string, array{array, bool}>
+     */
+    public static function registerRoleRestrictionProvider(): array
+    {
+        return [
+            'restrictions off'     => [[], true],
+            'role allowed'         => [['get_jwt' => ['enabled' => true, 'roles' => ['editor']]], true],
+            'role denied'          => [['get_jwt' => ['enabled' => true, 'roles' => ['subscriber']]], false],
+            'IP allowed for role'  => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]], true],
+            'IP refused for role'  => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '10.0.0.1']]], false],
+        ];
+    }
+
+    /**
+     * Registration succeeds either way: a refused role (or IP) only leaves the JWT out.
+     */
+    #[DataProvider('registerRoleRestrictionProvider')]
+    public function testRegisterReturnsNoJwtToARefusedRole(array $permissions, bool $allowed)
+    {
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode([
+                '_schema_version' => 3,
+                'general'         => ['decryption_key' => '123'],
+                'permissions'     => $permissions,
+                'register'        => ['enabled' => true, 'auth_code' => false, 'return_jwt' => true],
+            ]));
+        $this->wordPressDataMock->method('isEmail')->willReturn(true);
+        $this->wordPressDataMock->method('checkUserExistsByUsernameAndEmail')->willReturn(false);
+        $this->wordPressDataMock->method('createUser')->willReturn([]);
+        $this->wordPressDataMock->method('getUserIdFromUser')->willReturn(1);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test');
+        $this->wordPressDataMock->method('wordpressUserToArray')->willReturn([]);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['subscriber']);
+        $this->wordPressDataMock->method('createResponse')->willReturnArgument(0);
+
+        $result = (new RegisterUserService())
+            ->withRequest(['email' => 'test@test.com', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '127.0.0.1']))
+            ->withSession([])
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->makeAction();
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['id']);
+        $this->assertSame($allowed, array_key_exists('jwt', $result['data']));
+    }
+
+    /**
+     * @return array<string, array{array, bool}>
+     */
+    public static function forceLoginRoleRestrictionProvider(): array
+    {
+        return [
+            'restrictions off'    => [[], true],
+            'role allowed'        => [['autologin' => ['enabled' => true, 'roles' => ['editor']]], true],
+            'role denied'         => [['autologin' => ['enabled' => true, 'roles' => ['subscriber']]], false],
+            'get_jwt rule only'   => [['get_jwt' => ['enabled' => true, 'roles' => ['subscriber']]], true],
+            'IP allowed for role' => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]], true],
+            'IP refused for role' => [['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '10.0.0.1']]], false],
+        ];
+    }
+
+    /**
+     * "Force login after register" is auto-login: a refused role (or IP) is registered but gets no WordPress session.
+     */
+    #[DataProvider('forceLoginRoleRestrictionProvider')]
+    public function testForceLoginAfterRegisterFollowsTheAutologinPermissions(array $permissions, bool $loggedIn)
+    {
+        $this->wordPressDataMock = $this->createMock(WordPressDataInterface::class);
+        $this->wordPressDataMock->method('sanitizeTextField')->willReturnArgument(0);
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode([
+                '_schema_version' => 3,
+                'general'         => ['decryption_key' => '123'],
+                'login'           => ['enabled' => true],
+                'permissions'     => $permissions,
+                'register'        => ['enabled' => true, 'auth_code' => false, 'force_login' => true],
+            ]));
+        $this->wordPressDataMock->method('isEmail')->willReturn(true);
+        $this->wordPressDataMock->method('checkUserExistsByUsernameAndEmail')->willReturn(false);
+        $this->wordPressDataMock->method('createUser')->willReturn([]);
+        $this->wordPressDataMock->method('getUserIdFromUser')->willReturn(1);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test');
+        $this->wordPressDataMock->method('wordpressUserToArray')->willReturn([]);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['subscriber']);
+        $this->wordPressDataMock->method('createResponse')->willReturnArgument(0);
+        $this->wordPressDataMock->method('getAdminUrl')->willReturn('https://admin.com');
+        $this->wordPressDataMock->expects($loggedIn ? $this->once() : $this->never())->method('loginUser');
+
+        $result = (new RegisterUserService())
+            ->withRequest(['email' => 'test@test.com', 'password' => 'pass'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '127.0.0.1']))
+            ->withSession([])
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->makeAction();
+
+        if (!$loggedIn) {
+            $this->assertTrue($result['success']);
+            $this->assertSame(1, $result['data']['id']);
+        }
+    }
+
     public function testWelcomeEmailIsSentWhenEnabled()
     {
         $wordPressDataMock = $this->createMock(WordPressDataInterface::class);

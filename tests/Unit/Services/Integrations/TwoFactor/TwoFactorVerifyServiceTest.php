@@ -296,6 +296,8 @@ class TwoFactorVerifyServiceTest extends TestCase
 
     /**
      * The final JWT after 2FA follows Security > Permissions too, and the interim JWT is used up.
+     *
+     * @throws Exception
      */
     #[DataProvider('finalJwtPermissionsProvider')]
     public function testFinalJwtFollowsPermissions(

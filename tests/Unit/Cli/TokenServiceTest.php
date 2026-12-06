@@ -7,6 +7,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\Cli\TokenService;
 use SimpleJWTLogin\ErrorCodes;
+use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
+use SimpleJWTLogin\Repositories\RefreshToken\Repository as RefreshTokenRepository;
+use SimpleJWTLogin\Repositories\Wordpress\Repository as WordPressDataInterface;
 
 /**
  * wp jwt validate: the error shown when the token can not be validated.
@@ -84,6 +87,55 @@ class TokenServiceTest extends TestCase
                 'User not found.',
             ],
         ];
+    }
+
+    public static function refreshTtlProvider(): array
+    {
+        return [
+            'global lifetime'       => [[], 1440],
+            'shorter role lifetime' => [
+                ['token_lifetime' => ['enabled' => true, 'roles' => ['editor' => ['refresh_ttl' => 45]]]],
+                45,
+            ],
+        ];
+    }
+
+    /**
+     * wp jwt token: the refresh token follows the refresh lifetime of the user's role (Security > Permissions).
+     */
+    #[DataProvider('refreshTtlProvider')]
+    public function testIssueTokenStoresRefreshTokenWithRoleLifetime(array $permissions, int $refreshMinutes): void
+    {
+        $wordPressData = $this->createStub(WordPressDataInterface::class);
+        $wordPressData->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 3,
+            'general'         => ['decryption_key' => 'test-secret'],
+            'authorization'   => [
+                'enabled'               => 1,
+                'refresh_token_enabled' => 1,
+                'refresh_token_key'     => 'refresh-key',
+                'refresh_ttl'           => 1440,
+            ],
+            'permissions'     => $permissions,
+        ]));
+        $wordPressData->method('getUserProperty')->willReturn(7);
+        $wordPressData->method('getUserRoles')->willReturn(['editor']);
+        $wordPressData->method('applyFilters')->willReturnArgument(1);
+
+        $tokenRepo = $this->createMock(RefreshTokenRepository::class);
+        $tokenRepo->expects($this->once())
+            ->method('insert')
+            ->with(7, $this->isString(), $this->callback(function ($expiresAt) use ($refreshMinutes) {
+                return abs($expiresAt - (time() + $refreshMinutes * 60)) <= 2;
+            }))
+            ->willReturn(true);
+
+        $result = (new TokenService())
+            ->withSettings(new SimpleJWTLoginSettings($wordPressData))
+            ->withRefreshTokenRepository($tokenRepo)
+            ->issueToken('user');
+
+        $this->assertArrayHasKey('refresh_token', $result);
     }
 
     private static function jwt(array $payload): string

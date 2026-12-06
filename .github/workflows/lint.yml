@@ -10,6 +10,8 @@ on:
       - 'phpstan.neon'
       - 'composer.json'
       - 'composer.lock'
+      - 'simple-jwt-login/assets/**'
+      - 'scripts/lint-assets/**'
       - '.github/workflows/lint.yml'
   pull_request:
     branches: [ master, v3 ]
@@ -64,3 +66,23 @@ jobs:
           echo "| PHPMD | ${{ steps.phpmd.outcome }} |"
           echo "| PHPStan | ${{ steps.phpstan.outcome }} |"
         } >> "$GITHUB_STEP_SUMMARY"
+
+  assets:
+    name: JS and CSS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/lint-assets/package.json
+
+      - name: Lint JS (ESLint) and CSS (Stylelint)
+        run: bash scripts/lint-assets/lint.sh
+
+      - name: 📝 Summary
+        if: always()
+        run: echo "### ${{ job.status == 'success' && '✅' || '❌' }} JS (ESLint) and CSS (Stylelint) lint" >> "$GITHUB_STEP_SUMMARY"

@@ -2,9 +2,12 @@
 
 namespace SimpleJWTLogin\Plugin;
 
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Helpers\ViewLoader;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
 use SimpleJWTLogin\Repositories\ApiKey\ApiKeyRepository;
+use SimpleJWTLogin\Repositories\Wordpress\WordPressRepository;
 
 class UserApiKeysPage
 {
@@ -79,6 +82,13 @@ class UserApiKeysPage
         $viewLoader->render('user-api-keys.php', array(
             'jwtSettings' => $this->jwtSettings,
             'apiKeyRepo'  => $apiKeyRepo,
+            // Security > Permissions: a refused role keeps its keys but cannot create new ones.
+            'canCreateKeys' => UserRoleRestriction::canPerform(
+                $this->jwtSettings,
+                WordPressRepository::getInstance(),
+                PermissionsSettings::ACTION_API_KEYS,
+                wp_get_current_user()
+            ),
         ));
     }
 }

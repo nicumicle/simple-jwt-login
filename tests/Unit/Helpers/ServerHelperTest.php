@@ -137,6 +137,28 @@ class ServerHelperTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string, bool}>
+     */
+    public static function ipv6NotationProvider()
+    {
+        return [
+            'upper case in the list'        => ['2001:db8::1', '2001:DB8::1', true],
+            'expanded form in the list'     => ['2001:db8::1', '2001:0db8:0000:0000:0000:0000:0000:0001', true],
+            'compressed form in the list'   => ['2001:db8:0:0:0:0:0:1', '10.0.0.1, 2001:db8::1', true],
+            'other address'                 => ['2001:db8::1', '2001:db8::2', false],
+            'ipv4 client, ipv6 list'        => ['127.0.0.1', '::1', false],
+            'invalid entry is not matched'  => ['2001:db8::1', '2001:db8::zz', false],
+        ];
+    }
+
+    #[DataProvider('ipv6NotationProvider')]
+    public function testIsClientIpInListMatchesIpv6InAnyNotation(string $clientIp, string $list, bool $expected)
+    {
+        $serverHelper = new ServerHelper(['REMOTE_ADDR' => $clientIp]);
+        $this->assertSame($expected, $serverHelper->isClientIpInList($list));
+    }
+
+    /**
      * @return array[]
      */
     public static function isClientInListProvider()

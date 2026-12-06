@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Libraries\JWT\JWT;
+use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
@@ -260,6 +261,121 @@ class TwoFactorVerifyServiceTest extends TestCase
             ->makeAction();
 
         $this->assertTrue($result);
+    }
+
+    /**
+     * [permissions, refused with (null = JWT issued), refresh token lifetime in minutes (global 1440), extra interim claims]
+     */
+    public static function finalJwtPermissionsProvider(): array
+    {
+        $oauthDenied = ['oauth' => ['enabled' => true, 'roles' => ['disabled']]];
+        $oauthClaim  = [AuthenticateService::TFA_OAUTH_CLAIM => 1];
+
+        return [
+            'OAuth challenge, oauth refused'    => [$oauthDenied, ErrorCodes::ERR_OAUTH_ROLE_NOT_ALLOWED, 0, $oauthClaim],
+            'password challenge, oauth refused' => [$oauthDenied, null, 1440, []],
+            'OAuth challenge, oauth allowed'    => [[], null, 1440, $oauthClaim],
+            'defaults'                     => [[], null, 1440],
+            'role refused'                 => [
+                ['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]],
+                ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED,
+                0,
+            ],
+            'IP not allowed for the role'  => [
+                ['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '10.0.0.1']]],
+                ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED,
+                0,
+            ],
+            'refresh lifetime of the role' => [
+                ['token_lifetime' => ['enabled' => true, 'roles' => ['disabled' => ['refresh_ttl' => 45]]]],
+                null,
+                45,
+            ],
+        ];
+    }
+
+    /**
+     * The final JWT after 2FA follows Security > Permissions too, and the interim JWT is used up.
+     *
+     * @throws Exception
+     */
+    #[DataProvider('finalJwtPermissionsProvider')]
+    public function testFinalJwtFollowsPermissions(
+        array $permissions,
+        ?int $refusedWith,
+        int $refreshMinutes,
+        array $interimClaims = []
+    ): void {
+        $this->bridgeMock = $this->createMock(TwoFactorBridge::class);
+        $this->bridgeMock->method('isAvailable')->willReturn(true);
+        $this->bridgeMock->method('isRateLimited')->willReturn(false);
+        $this->bridgeMock->method('verifyNonce')->willReturn(true);
+        $this->bridgeMock->expects($this->once())->method('deleteNonce')->with(42);
+
+        $this->wordPressDataMock->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 3,
+            'general'         => ['decryption_key' => self::$jwtSecret],
+            'authorization'   => [
+                'enabled'               => 1,
+                'refresh_token_enabled' => 1,
+                'refresh_token_key'     => 'refresh-key',
+                'refresh_ttl'           => 1440,
+            ],
+            'permissions'     => $permissions,
+            'audit_log'       => [
+                'enabled'        => true,
+                'enabled_events' => [AuditEvents::AUTH_2FA_VERIFY_FAILED],
+            ],
+        ]));
+        $firedHooks = [];
+        $this->wordPressDataMock->method('doAction')->willReturnCallback(
+            function ($hookName) use (&$firedHooks) {
+                $firedHooks[] = $hookName;
+            }
+        );
+        $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user');
+        $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressDataMock->method('getUserProperty')->willReturn('test@test.com');
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['disabled']);
+        $this->wordPressDataMock->method('createResponse')->willReturn(true);
+        $refreshTokenRepo = $this->createMock(\SimpleJWTLogin\Repositories\RefreshToken\Repository::class);
+        $refreshTokenRepo->expects($refusedWith === null ? $this->once() : $this->never())
+            ->method('insert')
+            ->with($this->anything(), $this->anything(), $this->callback(function ($expiresAt) use ($refreshMinutes) {
+                return abs($expiresAt - (time() + $refreshMinutes * 60)) <= 2;
+            }))
+            ->willReturn(true);
+
+        $service = new class extends TwoFactorVerifyService {
+            protected function verifyCodeForProvider($providerClass, $user, $code, $userId)
+            {
+                unset($providerClass, $user, $code, $userId);
+                return true;
+            }
+        };
+
+        if ($refusedWith !== null) {
+            $this->expectException(Exception::class);
+            $this->expectExceptionCode($refusedWith);
+        }
+
+        try {
+            $result = $service
+                ->withRequest(['JWT' => $this->makeInterimJwt($interimClaims), 'code' => '123456'])
+                ->withCookies([])
+                ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']))
+                ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+                ->withRefreshTokenRepository($refreshTokenRepo)
+                ->withTwoFactorBridge($this->bridgeMock)
+                ->makeAction();
+        } catch (Exception $exception) {
+            // A refusal after a valid code is still a failed 2FA verification in the audit log.
+            $this->assertContains(SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED, $firedHooks);
+            throw $exception;
+        }
+
+        $this->assertTrue($result);
+        $this->assertNotContains(SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED, $firedHooks);
     }
 
     public function testJwtPayloadActionHookCannotOverwriteReservedClaims(): void

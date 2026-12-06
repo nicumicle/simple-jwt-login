@@ -8,11 +8,19 @@ use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\PasswordChangeCutoff;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use WP_REST_Response;
 
 class RefreshTokenService extends AuthenticateService
 {
+    /**
+     * User a failed refresh is audited for; null while the user is unknown.
+     *
+     * @var integer|null
+     */
+    private $failedUserId = null;
+
     public function makeAction()
     {
         try {
@@ -29,7 +37,7 @@ class RefreshTokenService extends AuthenticateService
             if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_REFRESH_TOKEN_FAILED)) {
                 $this->wordPressData->doAction(
                     SimpleJWTLoginHooks::AUDIT_AUTH_REFRESH_TOKEN_FAILED,
-                    null,
+                    $this->failedUserId,
                     null,
                     $exception->getMessage()
                 );
@@ -51,17 +59,17 @@ class RefreshTokenService extends AuthenticateService
             return;
         }
 
+        $userId = null;
         try {
             $this->jwt = $jwt;
             $user = $this->getUserFromCurrentJwt();
             if ($user !== null) {
-                $this->validateJwtRevoked(
-                    $this->wordPressData->getUserProperty($user, 'ID'),
-                    $jwt
-                );
+                $userId = $this->wordPressData->getUserProperty($user, 'ID');
+                $this->validateJwtRevoked($userId, $jwt);
             }
         } catch (Exception $exception) {
             if ($exception->getCode() === ErrorCodes::ERR_REVOKED_TOKEN) {
+                $this->failedUserId = $userId !== null ? (int) $userId : null;
                 throw $exception;
             }
             // Ignore other JWT errors - the refresh endpoint uses opaque tokens
@@ -105,6 +113,8 @@ class RefreshTokenService extends AuthenticateService
                 absint(ErrorCodes::ERR_JWT_NOT_FOUND_ON_AUTH_REFRESH)
             );
         }
+        // From here on the refresh token identifies the user: failures are audited for that user.
+        $this->failedUserId = (int) $tokenData->user_id;
 
         $user = $this->wordPressData->getUserDetailsById($tokenData->user_id);
         if (!$this->wordPressData->isInstanceOfuser($user)) {
@@ -121,6 +131,10 @@ class RefreshTokenService extends AuthenticateService
         )) {
             throw new Exception(esc_html(__('Refresh token has been revoked.', 'simple-jwt-login')), absint(ErrorCodes::ERR_REVOKED_TOKEN));
         }
+
+        // Audited as a failed refresh by makeAction().
+        $this->validateUserCan(PermissionsSettings::ACTION_GET_JWT, $user);
+        $this->validateUserIp($user);
 
         $authSettings = $this->jwtSettings->getAuthenticationSettings();
 
@@ -152,7 +166,7 @@ class RefreshTokenService extends AuthenticateService
                 absint(ErrorCodes::ERR_JWT_NOT_FOUND_ON_AUTH_REFRESH)
             );
         }
-        $this->storeRefreshToken((int) $tokenData->user_id, $newRefreshToken);
+        $this->storeRefreshToken((int) $tokenData->user_id, $newRefreshToken, $user);
 
         if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_REFRESH_TOKEN_SUCCESS)) {
             $userId    = (int) $this->wordPressData->getUserProperty($user, 'ID');

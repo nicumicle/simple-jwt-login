@@ -131,6 +131,25 @@ class ServerHelper
     }
 
     /**
+     * Same address in another notation, e.g. IPv6 "2001:DB8::1" and "2001:db8:0:0:0:0:0:1".
+     *
+     * @param string|null $clientIp
+     * @param string $listedIp
+     * @return bool
+     */
+    private static function isSameIp($clientIp, $listedIp)
+    {
+        if ($clientIp === null
+            || filter_var($clientIp, FILTER_VALIDATE_IP) === false
+            || filter_var($listedIp, FILTER_VALIDATE_IP) === false
+        ) {
+            return false;
+        }
+
+        return inet_pton($clientIp) === inet_pton($listedIp);
+    }
+
+    /**
      * @param string $ipList
      * @return bool
      */
@@ -138,7 +157,7 @@ class ServerHelper
     {
         $clientIp = $this->getClientIP();
         foreach (explode(',', $ipList) as $ip) {
-            if ($clientIp === trim($ip)) {
+            if ($clientIp === trim($ip) || self::isSameIp($clientIp, trim($ip))) {
                 return true;
             }
             if (strpos($ip, '*') !== false) {

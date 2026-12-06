@@ -1,0 +1,10 @@
+{
+  "name": "simple-jwt-login-lint-assets",
+  "private": true,
+  "devDependencies": {
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "stylelint": "17.16.0",
+    "stylelint-config-recommended": "18.0.0"
+  }
+}

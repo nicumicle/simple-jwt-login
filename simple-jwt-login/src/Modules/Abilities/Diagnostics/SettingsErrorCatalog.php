@@ -3,6 +3,7 @@
 namespace SimpleJWTLogin\Modules\Abilities\Diagnostics;
 
 use SimpleJWTLogin\ErrorCodes;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\SettingsErrors;
 
 /**
@@ -60,6 +61,12 @@ class SettingsErrorCatalog
         $keys    = ['general.jwt_algorithm', 'general.decryption_source', 'general.decryption_key_base64'];
         $sources = ['general.request_jwt_url', 'general.request_jwt_header', 'general.request_jwt_cookie', 'general.request_jwt_session'];
         $flags   = ['login.auth_code', 'register.auth_code', 'delete_user.auth_code', 'authorization.auth_code', 'reset_password.auth_code'];
+        $roles   = array_map(function ($action) {
+            return 'permissions.' . $action . '.roles';
+        }, PermissionsSettings::actions());
+        $modes   = array_map(function ($action) {
+            return 'permissions.' . $action . '.mode';
+        }, PermissionsSettings::actions());
 
         return [
             $this->code(SettingsErrors::PREFIX_GENERAL, SettingsErrors::ERR_GENERAL_EMPTY_NAMESPACE) => ['The route namespace is empty.', ['general.route_namespace']],
@@ -81,6 +88,10 @@ class SettingsErrorCatalog
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_EMPTY_PAYLOAD) => ['Authentication needs at least one claim in the JWT payload.', ['authorization.jwt_payload']],
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_TTL) => ['The JWT time to live must be greater than zero.', ['authorization.ttl']],
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_EMPTY_ISS) => ['The issuer (iss) for issued JWTs is empty.', ['authorization.iss']],
+            $this->code(SettingsErrors::PREFIX_PERMISSIONS, SettingsErrors::ERR_PERMISSIONS_INVALID_ROLES) => ['Permissions must use role names that exist in WordPress, of at most 64 characters, without leading or trailing spaces, commas, quotes, < >, [ or ].', array_merge($roles, ['permissions.token_lifetime.roles', 'permissions.role_ips.roles'])],
+            $this->code(SettingsErrors::PREFIX_PERMISSIONS, SettingsErrors::ERR_PERMISSIONS_INVALID_ROLE_MODE) => ['A permission mode must be "allow" (only the listed roles may) or "deny" (the listed roles may not).', $modes],
+            $this->code(SettingsErrors::PREFIX_PERMISSIONS, SettingsErrors::ERR_PERMISSIONS_INVALID_LIFETIME) => ['Token lifetimes per role must be whole numbers of minutes from 1 to 525600 (one year); leave a field empty to use the global lifetime.', ['permissions.token_lifetime.roles']],
+            $this->code(SettingsErrors::PREFIX_PERMISSIONS, SettingsErrors::ERR_PERMISSIONS_INVALID_IP_LIST) => ['Allowed IPs per role must be IP addresses separated by commas; IPv4 wildcards like 10.0.*.* are allowed.', ['permissions.role_ips.roles']],
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_CUSTOM_CLAIM_EMPTY_KEY) => ['A custom claim has an empty key.', ['authorization.custom_claims']],
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_CUSTOM_CLAIM_PROTECTED_PAYLOAD) => ['A custom payload claim uses a reserved JWT claim name (exp, iat, iss, ...).', ['authorization.custom_claims.payload']],
             $this->code(SettingsErrors::PREFIX_AUTHENTICATION, SettingsErrors::ERR_AUTHENTICATION_CUSTOM_CLAIM_PROTECTED_HEADER) => ['A custom header claim uses a reserved JWT header name (alg, typ, kid).', ['authorization.custom_claims.header']],

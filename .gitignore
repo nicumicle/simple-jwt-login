@@ -21,3 +21,6 @@ tmp/*
 tests/CrossSite/node_modules/
 tests/CrossSite/test-results/
 tests/CrossSite/playwright-report/
+# JS/CSS lint (scripts/lint-assets)
+scripts/lint-assets/node_modules/
+scripts/lint-assets/package-lock.json

@@ -7,6 +7,7 @@ use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Services\AuthenticateService;
 use SimpleJWTLogin\Services\ServiceInterface;
@@ -132,6 +133,25 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
         // One use only: otherwise the same interim JWT and code could mint more JWTs.
         $bridge->deleteNonce($userId);
 
+        try {
+            // The role may have changed since the challenge was issued.
+            if (!empty($interimPayload[self::TFA_OAUTH_CLAIM])) {
+                $this->validateUserCan(PermissionsSettings::ACTION_OAUTH, $user);
+            }
+            $this->validateUserCan(PermissionsSettings::ACTION_GET_JWT, $user);
+            $this->validateUserIp($user);
+        } catch (Exception $exception) {
+            if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_2FA_VERIFY_FAILED)) {
+                $this->wordPressData->doAction(
+                    SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED,
+                    $userId,
+                    $userEmail,
+                    $exception->getMessage()
+                );
+            }
+            throw $exception;
+        }
+
         $payload = $this->applyPayloadHook(
             self::generatePayload([], $this->wordPressData, $this->jwtSettings, $user)
         );
@@ -148,7 +168,7 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
         $responseData = ['jwt' => $jwt];
         if ($authSettings->isRefreshTokenEnabled()) {
             $refreshToken   = $this->generateRefreshToken();
-            $tokenExpiresAt = time() + ($authSettings->getAuthJwtRefreshTtl() * 60);
+            $tokenExpiresAt = time() + ($this->refreshTtlMinutes($user) * 60);
             $this->tokenRepository->insert(
                 $userId,
                 $this->encryptRefreshToken($refreshToken),

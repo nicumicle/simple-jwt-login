@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### New
+- New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny selected roles / Allow only selected roles), the roles (picked from a searchable list of the site's roles; a role that does not exist is refused on save) and "Block users with no role". The lifetime and IP cards show a row only for the roles you add, so sites with hundreds of roles keep a short page. Refused requests get HTTP 403:
+  - Who can get a JWT: `/auth`, `/auth/refresh`, two-factor verify and the OAuth token endpoint (error code 134). Registration still succeeds for a refused role, the response just has no `jwt`. JWTs issued earlier keep working.
+  - Who can use auto-login: `/autologin` (135), before a WordPress session is created. Also "force login after register": a refused role (or IP) is still registered, just not logged in.
+  - Whose password can be reset by API: changing the password (136). Sending the code answers a refused role exactly like an unknown email, without creating a code.
+  - Who can be deleted by API: `DELETE /users` (137), nothing is deleted.
+  - Who can create personal API keys: `POST /api-keys` (138); "My API Keys" hides the create form. Existing keys keep working.
+  - Who can log in with OAuth: both OAuth flows (139). For a new user, the role of new users is checked before the user is created.
+  - Token lifetime per role: a shorter (or longer, at most one year: 525600 minutes) JWT and refresh token lifetime per role. A user with several roles gets the shortest one; a role without a value counts as the global lifetime.
+  - Allowed IPs per role: the client IP must be in the list of every role of the user that has a list (same format as the other IP lists, with `*` wildcards), checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login after the password (140).
+  - The new `simple_jwt_login_user_can` filter (`$allowed`, `$action`, `$user`: a `WP_User`, or null for a new OAuth user that is not created yet; enable it under Hooks) can override the role rules. The settings are stored under `permissions.*`; invalid values report errors 24001 to 24004 (role names are at most 64 characters, without leading or trailing spaces, commas, quotes, `< >` or `[ ]`). AI agents can change them only with "Allow changing roles".
+
+### Fixes
+- Settings page: a save with more fields than PHP's `max_input_vars` is refused with an error, instead of resetting the settings PHP dropped to their defaults.
+- Allowed IP lists match an IPv6 address in any notation (for example `2001:DB8::1` and `2001:db8:0:0:0:0:0:1`): before, only the exact text the server reported matched.
+- Audit log: a failed `/auth/refresh` is now logged with the user ID when the user is known (from the refresh token or a revoked JWT), instead of always without a user. Unknown or invalid tokens are still logged without a user.
+
 ## 4.3.1 (02 December 2026)
 
 ### New

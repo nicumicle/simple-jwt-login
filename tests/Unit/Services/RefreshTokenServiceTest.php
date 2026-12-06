@@ -6,6 +6,8 @@ use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\Helpers\Jwt\PasswordChangeCutoff;
+use SimpleJWTLogin\Libraries\JWT\JWT;
+use SimpleJWTLogin\Modules\Settings\LoginSettings;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
@@ -723,5 +725,183 @@ class RefreshTokenServiceTest extends TestCase
                 'exceptionMessage' => 'Refresh token is missing.',
             ],
         ];
+    }
+
+    /**
+     * [permissions, refused with (null = accepted), new refresh token lifetime in minutes (global 1440)]
+     *
+     * @return array<string, array{array, int|null, int}>
+     */
+    public static function roleRestrictionProvider(): array
+    {
+        $refused = ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED;
+
+        return [
+            'defaults'                    => [[], null, 1440],
+            'deny mode, role listed'      => [['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]], $refused, 0],
+            'allow mode, role not listed' => [
+                ['get_jwt' => ['enabled' => true, 'mode' => 'allow', 'roles' => ['editor']]],
+                $refused,
+                0,
+            ],
+            'rule off'                    => [['get_jwt' => ['enabled' => false, 'roles' => ['disabled']]], null, 1440],
+            'other actions do not apply'  => [['autologin' => ['enabled' => true, 'roles' => ['disabled']]], null, 1440],
+            'IP not allowed for the role' => [
+                ['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '10.0.0.1']]],
+                ErrorCodes::ERR_ROLE_IP_NOT_ALLOWED,
+                0,
+            ],
+            'IP allowed for the role'     => [['role_ips' => ['enabled' => true, 'roles' => ['disabled' => '127.0.0.*']]], null, 1440],
+            'refresh lifetime of the role' => [
+                ['token_lifetime' => ['enabled' => true, 'roles' => ['disabled' => ['refresh_ttl' => 30]]]],
+                null,
+                30,
+            ],
+        ];
+    }
+
+    /**
+     * A refused role gets no new JWT, and its refresh token is not used up.
+     */
+    #[DataProvider('roleRestrictionProvider')]
+    public function testRoleRestrictionsApplyOnRefresh(array $permissions, ?int $refusedWith, int $refreshMinutes): void
+    {
+        $tokenData          = new stdClass();
+        $tokenData->user_id = 1;
+        $accepted           = $refusedWith === null;
+
+        $this->wordPressDataMock->method('getOptionFromDatabase')
+            ->willReturn(json_encode([
+                '_schema_version' => 3,
+                'general'         => ['decryption_key' => 'test-secret'],
+                'authorization'   => [
+                    'enabled'               => true,
+                    'refresh_token_enabled' => true,
+                    'auth_code'             => false,
+                    'refresh_ttl'           => 1440,
+                ],
+                'permissions'     => $permissions,
+            ]));
+        $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user-object');
+        $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
+        $this->wordPressDataMock->method('getUserRoles')->willReturn(['disabled']);
+        $this->wordPressDataMock->method('createResponse')->willReturn(true);
+        $refreshTokenRepo = $this->createMock(RefreshTokenRepositoryInterface::class);
+        $refreshTokenRepo->method('getByToken')->willReturn($tokenData);
+        $refreshTokenRepo->expects($accepted ? $this->once() : $this->never())
+            ->method('insert')
+            ->with(1, $this->anything(), $this->callback(function ($expiresAt) use ($refreshMinutes) {
+                return abs($expiresAt - (time() + $refreshMinutes * 60)) <= 2;
+            }))
+            ->willReturn(true);
+        $refreshTokenRepo->expects($accepted ? $this->once() : $this->never())
+            ->method('deleteByToken')->willReturn(true);
+
+        if (!$accepted) {
+            $this->expectException(Exception::class);
+            $this->expectExceptionCode($refusedWith);
+        }
+
+        $result = (new RefreshTokenService())
+            ->withRequest(['refresh_token' => 'valid-refresh-token'])
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper([
+                'REQUEST_METHOD' => 'POST',
+                'REMOTE_ADDR' => '127.0.0.1',
+            ]))
+            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+            ->withRefreshTokenRepository($refreshTokenRepo)
+            ->withRevokedTokenRepository($this->revokedTokenRepoMock)
+            ->makeAction();
+
+        $this->assertTrue($result);
+    }
+
+    /**
+     * @return array<string, array{array<string,mixed>, int|null, int}>
+     */
+    public static function failedAuditUserProvider(): array
+    {
+        $notFound = ErrorCodes::ERR_JWT_NOT_FOUND_ON_AUTH_REFRESH;
+        $revoked  = ErrorCodes::ERR_REVOKED_TOKEN;
+
+        return [
+            'refresh token missing'            => [['request' => []], null, $notFound],
+            'unknown refresh token'            => [['token' => null], null, $notFound],
+            'invalid JWT next to the token'    => [['jwt' => 'not-a-jwt', 'token' => null], null, $notFound],
+            'revoked JWT'                      => [['jwt' => 'revoked'], 7, $revoked],
+            'user of the token was deleted'    => [['user' => false], 42, $revoked],
+            'role refused'                     => [['roles' => ['disabled']], 42, ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED],
+            'token claimed by another request' => [['claimed' => true], 42, $notFound],
+        ];
+    }
+
+    /**
+     * A failed refresh is audited for the user once the JWT or the refresh token identified it.
+     *
+     * @param array<string,mixed> $case
+     */
+    #[DataProvider('failedAuditUserProvider')]
+    public function testFailedRefreshIsAuditedForTheKnownUser(array $case, ?int $expectedUserId, int $errorCode): void
+    {
+        $tokenData             = new stdClass();
+        $tokenData->user_id    = 42;
+        $case                  = array_merge([
+            'request' => ['refresh_token' => 'valid-refresh-token'],
+            'token'   => $tokenData,
+            'jwt'     => null,
+            'user'    => 'user-object',
+            'roles'   => ['subscriber'],
+            'claimed' => false,
+        ], $case);
+        $wordPressData = $this->createMock(WordPressDataInterface::class);
+        $wordPressData->method('getOptionFromDatabase')->willReturn(json_encode([
+            '_schema_version' => 3,
+            'general'         => ['decryption_key' => 'test-secret', 'request_jwt_url' => 1],
+            'login'           => ['login_by' => LoginSettings::JWT_LOGIN_BY_EMAIL, 'login_by_parameter' => 'email'],
+            'authorization'   => [
+                'enabled'                  => true,
+                'refresh_token_enabled'    => true,
+                'auth_code'                => false,
+            ],
+            'permissions'     => ['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]],
+            'audit_log'       => ['enabled' => true, 'enabled_events' => ['auth.refresh_token.failed']],
+        ]));
+        $wordPressData->method('getUserDetailsByEmail')->willReturn('jwt-user');
+        $wordPressData->method('getUserDetailsById')->willReturn($case['user']);
+        $wordPressData->method('isInstanceOfuser')->willReturnCallback(function ($user) {
+            return $user !== false;
+        });
+        $wordPressData->method('getUserProperty')->willReturn(7);
+        $wordPressData->method('getUserRoles')->willReturn($case['roles']);
+        $wordPressData->expects($this->once())->method('doAction')->with(
+            SimpleJWTLoginHooks::AUDIT_AUTH_REFRESH_TOKEN_FAILED,
+            $expectedUserId,
+            null,
+            $this->isString()
+        );
+        $refreshTokenRepo = $this->createStub(RefreshTokenRepositoryInterface::class);
+        $refreshTokenRepo->method('getByToken')->willReturn($case['token']);
+        $refreshTokenRepo->method('deleteByToken')->willReturn(!$case['claimed']);
+        $revokedTokenRepo = $this->createStub(RevokedTokenRepository::class);
+        $revokedTokenRepo->method('existsForUser')->willReturn($case['jwt'] === 'revoked');
+        $request = $case['request'];
+        if ($case['jwt'] !== null) {
+            $request['JWT'] = $case['jwt'] === 'revoked'
+                ? JWT::encode(['email' => 'jwt@example.com'], 'test-secret', 'HS256')
+                : $case['jwt'];
+        }
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode($errorCode);
+
+        (new RefreshTokenService())
+            ->withRequest($request)
+            ->withCookies([])
+            ->withServerHelper(new ServerHelper(['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1']))
+            ->withSettings(new SimpleJWTLoginSettings($wordPressData))
+            ->withRefreshTokenRepository($refreshTokenRepo)
+            ->withRevokedTokenRepository($revokedTokenRepo)
+            ->makeAction();
     }
 }

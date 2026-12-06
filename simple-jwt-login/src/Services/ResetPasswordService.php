@@ -5,7 +5,9 @@ namespace SimpleJWTLogin\Services;
 use Exception;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Exceptions\ValidationException;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Modules\AuditEvents;
+use SimpleJWTLogin\Modules\Settings\PermissionsSettings;
 use SimpleJWTLogin\Modules\Settings\ResetPasswordSettings;
 use SimpleJWTLogin\Modules\Settings\WebhooksSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
@@ -13,6 +15,13 @@ use WP_REST_Response;
 
 class ResetPasswordService extends BaseService implements ServiceInterface
 {
+    /**
+     * Id of the user while the permission check runs, for the audit row of a refusal.
+     *
+     * @var integer|null
+     */
+    private $refusedUserId = null;
+
     public function makeAction()
     {
         try {
@@ -22,7 +31,7 @@ class ResetPasswordService extends BaseService implements ServiceInterface
             if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_PASSWORD_RESET_FAILED)) {
                 $this->wordPressData->doAction(
                     SimpleJWTLoginHooks::AUDIT_AUTH_PASSWORD_RESET_FAILED,
-                    null,
+                    $this->refusedUserId,
                     $email,
                     $exception->getMessage()
                 );
@@ -91,6 +100,9 @@ class ResetPasswordService extends BaseService implements ServiceInterface
         $userId    = (int) $this->wordPressData->getUserProperty($user, 'ID');
         $userEmail = (string) $this->wordPressData->getUserProperty($user, 'user_email');
 
+        $this->refusedUserId = $userId;
+        $this->validateUserCan(PermissionsSettings::ACTION_RESET_PASSWORD, $user);
+        $this->refusedUserId = null;
         $this->wordPressData->resetPassword($user, $newPassword);
 
         if ($this->jwtSettings->getResetPasswordSettings()->shouldSendPasswordChangedEmail()) {
@@ -186,6 +198,20 @@ class ResetPasswordService extends BaseService implements ServiceInterface
         $user = $this->wordPressData->getUserDetailsByEmail($email);
         if (empty($user)) {
             return $this->respondToUnknownEmail($email, $message);
+        }
+        // Security > Permissions: a refused role is answered like an unknown email (no enumeration).
+        if (!UserRoleRestriction::canPerform(
+            $this->jwtSettings,
+            $this->wordPressData,
+            PermissionsSettings::ACTION_RESET_PASSWORD,
+            $user
+        )) {
+            return $this->respondToUnknownEmail(
+                $email,
+                $message,
+                (int) $this->wordPressData->getUserProperty($user, 'ID'),
+                __('This user is not allowed to change the password.', 'simple-jwt-login')
+            );
         }
         switch ($flowType) {
             case ResetPasswordSettings::FLOW_JUST_SAVE_IN_DB:
@@ -291,16 +317,18 @@ class ResetPasswordService extends BaseService implements ServiceInterface
      *
      * @param string $email
      * @param string $message
+     * @param int|null $userId set when a refused role is answered like an unknown email
+     * @param string|null $auditMessage
      * @return WP_REST_Response
      */
-    private function respondToUnknownEmail($email, $message)
+    private function respondToUnknownEmail($email, $message, $userId = null, $auditMessage = null)
     {
         if ($this->jwtSettings->getAuditLogSettings()->isAuditEventEnabled(AuditEvents::AUTH_PASSWORD_RESET_FAILED)) {
             $this->wordPressData->doAction(
                 SimpleJWTLoginHooks::AUDIT_AUTH_PASSWORD_RESET_FAILED,
-                null,
+                $userId,
                 $email,
-                __('Wrong user.', 'simple-jwt-login')
+                $auditMessage !== null ? $auditMessage : __('Wrong user.', 'simple-jwt-login')
             );
         }
 

@@ -284,7 +284,8 @@ class CliCommandsTest extends TestBase
         $path = getenv('SJL_WP_PATH') ?: '/var/www/html';
         $root = function_exists('posix_geteuid') && posix_geteuid() === 0 ? ['--allow-root'] : [];
         // wp-cli's own deprecation notices (PHP 8.5) must not land in stdout, where tests parse ids and JSON.
-        $wpCli = [PHP_BINARY, '-d', 'display_errors=stderr', trim((string) shell_exec('command -v wp'))];
+        // WooCommerce (active in the test site) needs more than the default 128M to boot wp-cli.
+        $wpCli = [PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'memory_limit=512M', trim((string) shell_exec('command -v wp'))];
         $process = proc_open(array_merge($wpCli, ['--path=' . $path], $root, $args), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         fclose($pipes[0]);
         $out = (string) stream_get_contents($pipes[1]);

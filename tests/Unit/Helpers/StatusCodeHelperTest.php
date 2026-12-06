@@ -67,6 +67,7 @@ class StatusCodeHelperTest extends TestCase
             'ERR_REFRESH_TOKEN_NOT_ENABLED'          => [ErrorCodes::ERR_REFRESH_TOKEN_NOT_ENABLED, 403],
             'ERR_VALIDATE_TOKEN_NOT_ENABLED'         => [ErrorCodes::ERR_VALIDATE_TOKEN_NOT_ENABLED, 403],
             'ERR_REVOKE_TOKEN_NOT_ENABLED'           => [ErrorCodes::ERR_REVOKE_TOKEN_NOT_ENABLED, 403],
+            'ERR_AUTHENTICATION_ROLE_NOT_ALLOWED'    => [ErrorCodes::ERR_AUTHENTICATION_ROLE_NOT_ALLOWED, 403],
             // 403 — IP blocked
             'ERR_IP_IS_NOT_ALLOWED_TO_LOGIN'         => [ErrorCodes::ERR_IP_IS_NOT_ALLOWED_TO_LOGIN, 403],
             'ERR_REGISTER_IP_IS_NOT_ALLOWED'         => [ErrorCodes::ERR_REGISTER_IP_IS_NOT_ALLOWED, 403],

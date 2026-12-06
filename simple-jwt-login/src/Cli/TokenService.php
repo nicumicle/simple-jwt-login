@@ -105,7 +105,7 @@ class TokenService extends AuthenticateService
         $result = array('jwt' => $this->issueJwt($user, $ttlMinutes));
         if ($this->jwtSettings->getAuthenticationSettings()->isRefreshTokenEnabled()) {
             $result['refresh_token'] = $this->generateRefreshToken();
-            $this->storeRefreshToken((int) $this->wordPressData->getUserProperty($user, 'ID'), $result['refresh_token']);
+            $this->storeRefreshToken((int) $this->wordPressData->getUserProperty($user, 'ID'), $result['refresh_token'], $user);
         }
 
         return $result;

@@ -10,6 +10,7 @@ use SimpleJWTLogin\Helpers\Jwt\JwtAudience;
 use SimpleJWTLogin\Helpers\Jwt\JwtKeyFactory;
 use SimpleJWTLogin\Helpers\Jwt\JwtLoginBy;
 use SimpleJWTLogin\Helpers\Jwt\PasswordChangeCutoff;
+use SimpleJWTLogin\Helpers\Jwt\UserRoleRestriction;
 use SimpleJWTLogin\Helpers\JwtPayloadHelper;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Modules\Jwt\JwtInterface;
@@ -405,6 +406,33 @@ abstract class BaseService
         }
 
         return array_values(array_diff($corsSettings->getAllowedOrigins(), ['*']));
+    }
+
+    /**
+     * Security > Permissions: refuse the action to users whose role may not do it.
+     *
+     * @param string $action PermissionsSettings::ACTION_*
+     * @param \WP_User $user
+     * @return void
+     * @throws Exception
+     */
+    protected function validateUserCan($action, $user)
+    {
+        UserRoleRestriction::assertCanPerform($this->jwtSettings, $this->wordPressData, $action, $user);
+    }
+
+    /**
+     * Security > Permissions: allowed IPs per role.
+     *
+     * @param \WP_User $user
+     * @return void
+     * @throws Exception
+     */
+    protected function validateUserIp($user)
+    {
+        // No server data = unknown client IP: a role with an IP list is refused.
+        $serverHelper = $this->serverHelper !== null ? $this->serverHelper : new ServerHelper([]);
+        UserRoleRestriction::assertIpAllowed($this->jwtSettings, $this->wordPressData, $serverHelper, $user);
     }
 
     /**

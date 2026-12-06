@@ -29,6 +29,7 @@ class SettingsErrors extends \Exception
     const PREFIX_3RD_PARTY_APPS    = 21;
     const PREFIX_JWT_DECODER       = 22;
     const PREFIX_REVOKED_TOKENS    = 23;
+    const PREFIX_PERMISSIONS       = 24;
 
     #authentication
     const ERR_AUTHENTICATION_EMPTY_PAYLOAD = 1;
@@ -39,6 +40,12 @@ class SettingsErrors extends \Exception
     const ERR_AUTHENTICATION_CUSTOM_CLAIM_PROTECTED_HEADER  = 6;
     const ERR_AUTHENTICATION_CUSTOM_CLAIM_EMPTY_KEY         = 7;
     const ERR_AUTHENTICATION_EMPTY_ISS = 8;
+
+    #permissions
+    const ERR_PERMISSIONS_INVALID_ROLES     = 1;
+    const ERR_PERMISSIONS_INVALID_ROLE_MODE = 2;
+    const ERR_PERMISSIONS_INVALID_LIFETIME  = 3;
+    const ERR_PERMISSIONS_INVALID_IP_LIST   = 4;
 
     #general
     const ERR_GENERAL_EMPTY_NAMESPACE = 1;

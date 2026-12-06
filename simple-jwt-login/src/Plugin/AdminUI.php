@@ -2,6 +2,7 @@
 
 namespace SimpleJWTLogin\Plugin;
 
+use Exception;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Helpers\ViewLoader;
 use SimpleJWTLogin\Modules\AuditEvents;
@@ -144,6 +145,25 @@ class AdminUI
     }
 
     /**
+     * The form ends with a marker field: PHP drops the fields after max_input_vars, and saving
+     * such a cut-off form would reset every missing setting to its default.
+     *
+     * @return void
+     * @throws Exception
+     */
+    protected function assertFormIsComplete()
+    {
+        if (!isset($this->post['_wpnonce']) || isset($this->post['sjl_form_complete'])) {
+            return;
+        }
+        throw new Exception(esc_html(sprintf(
+            /* translators: %d: the PHP max_input_vars value */
+            __('The settings were not saved: the form has more fields than PHP accepts (max_input_vars = %d). Raise max_input_vars and save again.', 'simple-jwt-login'),
+            (int) ini_get('max_input_vars')
+        )));
+    }
+
+    /**
      * Handle the settings form submission and assemble every object the
      * layout (and the sub-views it loads) needs. Views must not instantiate
      * services or repositories themselves - everything is prepared here.
@@ -162,12 +182,13 @@ class AdminUI
             if (!empty($this->post)) {
                 check_admin_referer(WordPressRepository::NONCE_NAME);
             }
+            $this->assertFormIsComplete();
             $saved         = $jwtSettings->watchForUpdates($this->post);
             $showStatusBar = $saved;
             if ($saved) {
                 $this->logSettingsSaved();
             }
-        } catch (\Exception $exception) {
+        } catch (Exception $exception) {
             $showStatusBar = true;
             $message       = $exception->getMessage();
             $errorCode     = $exception->getCode();

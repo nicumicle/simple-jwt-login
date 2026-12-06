@@ -121,6 +121,206 @@ jQuery(document).ready(
             }
         );
 
+        // Only dimmed, not disabled: disabled inputs are not submitted and would clear the saved roles.
+        // Security > Permissions: each card dims its own fields while its switch is off.
+        function syncPermissionCard(toggle) {
+            $(toggle).closest('.sjl-permission-card').find('.sjl-permission-fields')
+                .toggleClass('is-disabled', !$(toggle).is(':checked'));
+        }
+        $('#simple-jwt-login .sjl-permission-toggle').each(function () {
+            syncPermissionCard(this);
+        }).on('change', function () {
+            syncPermissionCard(this);
+        });
+
+        // Security > Permissions role pickers: only the chosen roles are rendered and posted,
+        // so a site with hundreds of (leftover) roles keeps a short page and a small POST.
+        function sjlRoleName(slug) {
+            var $option = $('#sjl-role-options option').filter(function () {
+                return this.value === slug;
+            });
+            // attr, not data(): data() turns numeric role names into numbers.
+            return $option.length ? $option.attr('data-name') : null;
+        }
+
+        function sjlAddRoleChip($picker, slug) {
+            slug = $.trim(slug);
+            var name = $picker.attr('data-name');
+            var exists = $picker.find('input[type="hidden"]').filter(function () {
+                return this.value === slug;
+            }).length > 0;
+            if (slug === '' || exists) {
+                return;
+            }
+            var label = sjlRoleName(slug);
+            var $chip = $('<span class="sjl-role-chip"></span>').attr('title', slug).toggleClass('is-unregistered', label === null);
+            $chip.append($('<span class="sjl-role-chip-name"></span>').text(label === null ? slug : label));
+            $chip.append($('<input type="hidden">').attr('name', name).val(slug));
+            $chip.append(
+                $('<button type="button" class="sjl-role-chip-remove"><span class="dashicons dashicons-no-alt"></span></button>')
+                    .attr('aria-label', String($picker.attr('data-remove-label')).replace('%s', label === null ? slug : label))
+            );
+            $picker.find('.sjl-role-chips').append($chip);
+        }
+
+        // Styled suggestion list instead of the browser's <datalist> popup (huge and unstyled in Chrome).
+        // Bound before the Enter handlers below: Enter on a highlighted item fills the input first.
+        var $roleSuggest = $('<ul class="sjl-role-suggest" id="sjl-role-suggest" role="listbox"></ul>').hide();
+
+        function sjlRoleSuggestItems() {
+            return $roleSuggest.children('.sjl-role-suggest-item');
+        }
+
+        function sjlHideRoleSuggest() {
+            $roleSuggest.hide();
+            $('#simple-jwt-login .sjl-role-picker-input').attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
+        }
+
+        function sjlShowRoleSuggest($input) {
+            var term = $.trim($input.val()).toLowerCase();
+            var $taken = $input.closest('.sjl-role-picker').find('input[type="hidden"]');
+            $roleSuggest.empty();
+            $('#sjl-role-options option').each(function () {
+                var slug = this.value;
+                var label = $(this).attr('data-name');
+                var isTaken = $taken.filter(function () {
+                    return this.value === slug;
+                }).length > 0;
+                if (isTaken || (term !== '' && slug.toLowerCase().indexOf(term) === -1 && label.toLowerCase().indexOf(term) === -1)) {
+                    return;
+                }
+                var $item = $('<li class="sjl-role-suggest-item" role="option" aria-selected="false"></li>')
+                    .attr({ 'data-slug': slug, id: 'sjl-role-suggest-' + $roleSuggest.children().length });
+                $item.append($('<span class="sjl-role-suggest-name"></span>').text(label));
+                if (label !== slug) {
+                    $item.append($('<span class="sjl-role-suggest-slug"></span>').text(slug));
+                }
+                $roleSuggest.append($item);
+            });
+            // On the card, not next to the input: the fields are dimmed with opacity while the rule is off.
+            var $card = $input.closest('.sjl-permission-card');
+            var inputOffset = $input.offset();
+            var cardOffset = $card.offset();
+            $roleSuggest.data('input', $input).appendTo($card).css({
+                top: inputOffset.top - cardOffset.top + $input.outerHeight() + 4,
+                left: inputOffset.left - cardOffset.left
+            }).toggle(sjlRoleSuggestItems().length > 0);
+            $input.removeAttr('aria-activedescendant').attr('aria-expanded', $roleSuggest.is(':visible') ? 'true' : 'false');
+        }
+
+        function sjlPickRoleSuggest($input, $item) {
+            sjlHideRoleSuggest();
+            $input.val($item.attr('data-slug')).trigger($.Event('keydown', { key: 'Enter' }));
+        }
+
+        $('#simple-jwt-login input[list="sjl-role-options"]').removeAttr('list')
+            .attr({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': 'sjl-role-suggest', 'aria-expanded': 'false' })
+            .on('focus input click', function () {
+                sjlShowRoleSuggest($(this));
+            }).on('blur', sjlHideRoleSuggest).on('keydown', function (event) {
+                if (!$roleSuggest.is(':visible') || $roleSuggest.data('input')[0] !== this) {
+                    return;
+                }
+                var $items = sjlRoleSuggestItems();
+                var index = $items.index($items.filter('.is-active'));
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    index = event.key === 'ArrowDown' ? Math.min(index + 1, $items.length - 1) : Math.max(index - 1, 0);
+                    $items.removeClass('is-active').attr('aria-selected', 'false');
+                    var $active = $items.eq(index).addClass('is-active').attr('aria-selected', 'true');
+                    $(this).attr('aria-activedescendant', $active.attr('id'));
+                    $active[0].scrollIntoView({ block: 'nearest' });
+                    return;
+                }
+                if (event.key === 'Escape') {
+                    sjlHideRoleSuggest();
+                    return;
+                }
+                if (event.key === 'Enter' && index !== -1) {
+                    $(this).val($items.eq(index).attr('data-slug'));
+                    sjlHideRoleSuggest();
+                }
+            });
+
+        $roleSuggest.on('mousedown', '.sjl-role-suggest-item', function (event) {
+            // Keep focus in the input so the list does not close before the pick.
+            event.preventDefault();
+            var $input = $roleSuggest.data('input');
+            sjlPickRoleSuggest($input, $(this));
+            if ($input.is(':focus')) {
+                sjlShowRoleSuggest($input);
+            }
+        });
+
+        $('#simple-jwt-login').on('click', '.sjl-role-chip-remove', function () {
+            var $picker = $(this).closest('.sjl-role-picker');
+            $(this).closest('.sjl-role-chip').remove();
+            $picker.find('.sjl-role-picker-input').trigger('focus');
+        });
+
+        $('#simple-jwt-login .sjl-role-picker-input').on('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ',') {
+                return;
+            }
+            // Enter would submit the whole settings form.
+            event.preventDefault();
+            sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
+            $(this).val('');
+        });
+
+        function sjlAddRoleValueRow($button) {
+            var $fields = $button.closest('.sjl-permission-fields');
+            var $input = $fields.find('.sjl-role-add-input');
+            var slug = $.trim($input.val());
+            if (slug === '') {
+                $input.trigger('focus');
+                return;
+            }
+            var $existing = $fields.find('.sjl-role-value-rows .sjl-role-value-row').filter(function () {
+                return $(this).attr('title') === slug;
+            });
+            $input.val('');
+            if ($existing.length) {
+                $existing.find('input').first().trigger('focus');
+                return;
+            }
+            var base = $button.data('base') + '[roles][' + slug + ']';
+            var label = sjlRoleName(slug);
+            var $row = $($fields.find('.sjl-role-value-template').html());
+            $row.attr('title', slug);
+            $row.find('.sjl-role-value-name').text(label === null ? slug : label);
+            $row.find('input').each(function () {
+                $(this).attr('name', base + $(this).attr('data-field'));
+            });
+            $fields.find('.sjl-role-value-rows').append($row);
+            $row.find('input').first().trigger('focus');
+        }
+
+        $('#simple-jwt-login .sjl-role-add-button').on('click', function () {
+            sjlAddRoleValueRow($(this));
+        });
+        $('#simple-jwt-login .sjl-role-add-input').on('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                sjlAddRoleValueRow($(this).closest('.sjl-permission-fields').find('.sjl-role-add-button'));
+            }
+        });
+
+        $('#simple-jwt-login').closest('form').on('submit', function (event) {
+            if (event.isDefaultPrevented()) {
+                return;
+            }
+            // A role typed but not confirmed with Enter is still meant to be saved.
+            $(this).find('.sjl-role-picker-input').each(function () {
+                sjlAddRoleChip($(this).closest('.sjl-role-picker'), $(this).val());
+                $(this).val('');
+            });
+            // Empty lifetime / IP fields mean "no value": keep them out of the POST (max_input_vars).
+            $(this).find('.sjl-role-value-row input').filter(function () {
+                return $.trim($(this).val()) === '';
+            }).prop('disabled', true);
+        });
+
         var $payloadCheckboxes = $('#authentication_payload_data input[type="checkbox"][name="jwt_payload[]"]');
         var $checkAll = $('#sjl-payload-check-all');
 
@@ -289,7 +489,7 @@ jQuery(document).ready(
 
         $('#simple-jwt-login #simple-jwt-login-jwt-algorithm, #simple-jwt-login #decryption_source').on(
             'change',
-            function (e) {
+            function () {
                 sjlBindDecryptionKey();
             }
         );
@@ -1366,6 +1566,11 @@ function sjlCloseApiKeyModal()
 function sjlRemoveClaimRow(btn)
 {
     jQuery(btn).closest('.sjl-claims-row').remove();
+}
+
+function sjlRemoveRoleValueRow(btn)
+{
+    jQuery(btn).closest('.sjl-role-value-row').remove();
 }
 
 /* ============================================

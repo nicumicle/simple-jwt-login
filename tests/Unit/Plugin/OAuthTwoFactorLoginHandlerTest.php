@@ -187,7 +187,7 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array, string, string|null}>
+     * @return array<string, array{0: array, 1: string, 2: string|null, 3?: array}>
      */
     public static function permissionsAfterTheCodeProvider(): array
     {
@@ -205,6 +205,12 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
                 '10.0.0.9',
                 'This user is not allowed to sign in from this IP address.',
             ],
+            'IP refused behind a trusted proxy' => [
+                ['role_ips' => ['enabled' => true, 'roles' => ['subscriber' => '127.0.0.1']]],
+                '127.0.0.1',
+                'This user is not allowed to sign in from this IP address.',
+                ['trust_ip_headers' => true],
+            ],
         ];
     }
 
@@ -215,11 +221,13 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
     public function testValidCodeChecksThePermissionsAgainBeforeTheSession(
         array $permissions,
         string $clientIp,
-        ?string $expectedError
+        ?string $expectedError,
+        array $security = []
     ): void {
         $this->wordPressData = $this->createMock(WordPressDataInterface::class);
         $this->wordPressData->method('getOptionFromDatabase')->willReturn(json_encode([
             '_schema_version' => 3,
+            'general'         => ['security' => $security],
             'permissions'     => $permissions,
         ]));
         $this->wordPressData->method('getUserDetailsById')->willReturn('user');
@@ -231,7 +239,12 @@ class OAuthTwoFactorLoginHandlerTest extends TestCase
         // Used up before the check: a refused user can not replay the code.
         $bridge->expects($this->once())->method('deleteNonce')->with(42);
 
-        $handler = $this->makeHandler($bridge, ['sjl_code' => '123456'], ['REMOTE_ADDR' => $clientIp]);
+        // With trusted proxy headers the forwarded client IP is checked, not the proxy address.
+        $handler = $this->makeHandler(
+            $bridge,
+            ['sjl_code' => '123456'],
+            ['REMOTE_ADDR' => $clientIp, 'HTTP_X_FORWARDED_FOR' => '10.0.0.9']
+        );
         $handler->handleAction();
 
         $this->assertSame($expectedError, $handler->abortMessage);

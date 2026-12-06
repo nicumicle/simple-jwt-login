@@ -21,6 +21,8 @@ use WP_User;
 class AuthenticateService extends BaseService implements ServiceInterface
 {
     const TFA_PENDING_CLAIM = 'tfa_pending';
+    // Set on the interim JWT of an OAuth login: completing it also needs the oauth permission.
+    const TFA_OAUTH_CLAIM = 'tfa_oauth';
 
     /**
      * @var TwoFactorBridge|null
@@ -74,7 +76,9 @@ class AuthenticateService extends BaseService implements ServiceInterface
             $payload = self::unsetPayloadParameter($payload, $reservedParameter);
         }
 
-        $payload[AuthenticationSettings::JWT_PAYLOAD_PARAM_IAT] = time();
+        // One clock reading: exp - iat is always the exact lifetime.
+        $now = time();
+        $payload[AuthenticationSettings::JWT_PAYLOAD_PARAM_IAT] = $now;
 
         foreach ($authSettings->getJwtPayloadParameters() as $parameter) {
             if ($parameter === AuthenticationSettings::JWT_PAYLOAD_PARAM_IAT
@@ -89,7 +93,7 @@ class AuthenticateService extends BaseService implements ServiceInterface
                         (array) $wordPressData->getUserRoles($user),
                         (int) $authSettings->getAuthJwtTtl()
                     ) * 60;
-                    $payload[$parameter] = time() + $ttl;
+                    $payload[$parameter] = $now + $ttl;
                     break;
                 case AuthenticationSettings::JWT_PAYLOAD_PARAM_ID:
                     $payload[$parameter] = $wordPressData->getUserProperty($user, 'ID');

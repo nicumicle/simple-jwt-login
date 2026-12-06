@@ -82,7 +82,7 @@ $authSettings = $jwtSettings->getAuthenticationSettings();
             <p class="sjl-gen-card-desc">
                 <?php echo esc_html(sprintf(
                     /* translators: 1: global JWT lifetime in minutes, 2: global refresh token lifetime in minutes */
-                    __('Minutes. Roles without a row, or an empty field, use the global lifetime (JWT: %1$d, refresh token: %2$d). A user with several roles gets the shortest lifetime of its roles.', 'simple-jwt-login'),
+                    __('Minutes. Roles without a row, or an empty field, use the global lifetime (JWT: %1$d, refresh token: %2$d). A user with several roles gets the shortest lifetime of its roles. The JWT lifetime applies only to JWTs with the exp claim (Authentication > JWT Payload Configuration).', 'simple-jwt-login'),
                     (int) $authSettings->getAuthJwtTtl(),
                     (int) $authSettings->getAuthJwtRefreshTtl()
                 )); ?>

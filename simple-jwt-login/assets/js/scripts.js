@@ -165,10 +165,15 @@ jQuery(document).ready(
 
         // Styled suggestion list instead of the browser's <datalist> popup (huge and unstyled in Chrome).
         // Bound before the Enter handlers below: Enter on a highlighted item fills the input first.
-        var $roleSuggest = $('<ul class="sjl-role-suggest" role="listbox"></ul>').hide();
+        var $roleSuggest = $('<ul class="sjl-role-suggest" id="sjl-role-suggest" role="listbox"></ul>').hide();
 
         function sjlRoleSuggestItems() {
             return $roleSuggest.children('.sjl-role-suggest-item');
+        }
+
+        function sjlHideRoleSuggest() {
+            $roleSuggest.hide();
+            $('#simple-jwt-login .sjl-role-picker-input').attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
         }
 
         function sjlShowRoleSuggest($input) {
@@ -184,7 +189,8 @@ jQuery(document).ready(
                 if (isTaken || (term !== '' && slug.toLowerCase().indexOf(term) === -1 && label.toLowerCase().indexOf(term) === -1)) {
                     return;
                 }
-                var $item = $('<li class="sjl-role-suggest-item" role="option"></li>').attr('data-slug', slug);
+                var $item = $('<li class="sjl-role-suggest-item" role="option" aria-selected="false"></li>')
+                    .attr({ 'data-slug': slug, id: 'sjl-role-suggest-' + $roleSuggest.children().length });
                 $item.append($('<span class="sjl-role-suggest-name"></span>').text(label));
                 if (label !== slug) {
                     $item.append($('<span class="sjl-role-suggest-slug"></span>').text(slug));
@@ -199,19 +205,19 @@ jQuery(document).ready(
                 top: inputOffset.top - cardOffset.top + $input.outerHeight() + 4,
                 left: inputOffset.left - cardOffset.left
             }).toggle(sjlRoleSuggestItems().length > 0);
+            $input.removeAttr('aria-activedescendant').attr('aria-expanded', $roleSuggest.is(':visible') ? 'true' : 'false');
         }
 
         function sjlPickRoleSuggest($input, $item) {
-            $roleSuggest.hide();
+            sjlHideRoleSuggest();
             $input.val($item.attr('data-slug')).trigger($.Event('keydown', { key: 'Enter' }));
         }
 
-        $('#simple-jwt-login input[list="sjl-role-options"]').removeAttr('list').attr('aria-autocomplete', 'list')
+        $('#simple-jwt-login input[list="sjl-role-options"]').removeAttr('list')
+            .attr({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': 'sjl-role-suggest', 'aria-expanded': 'false' })
             .on('focus input click', function () {
                 sjlShowRoleSuggest($(this));
-            }).on('blur', function () {
-                $roleSuggest.hide();
-            }).on('keydown', function (event) {
+            }).on('blur', sjlHideRoleSuggest).on('keydown', function (event) {
                 if (!$roleSuggest.is(':visible') || $roleSuggest.data('input')[0] !== this) {
                     return;
                 }
@@ -220,16 +226,19 @@ jQuery(document).ready(
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                     event.preventDefault();
                     index = event.key === 'ArrowDown' ? Math.min(index + 1, $items.length - 1) : Math.max(index - 1, 0);
-                    $items.removeClass('is-active').eq(index).addClass('is-active')[0].scrollIntoView({ block: 'nearest' });
+                    $items.removeClass('is-active').attr('aria-selected', 'false');
+                    var $active = $items.eq(index).addClass('is-active').attr('aria-selected', 'true');
+                    $(this).attr('aria-activedescendant', $active.attr('id'));
+                    $active[0].scrollIntoView({ block: 'nearest' });
                     return;
                 }
                 if (event.key === 'Escape') {
-                    $roleSuggest.hide();
+                    sjlHideRoleSuggest();
                     return;
                 }
                 if (event.key === 'Enter' && index !== -1) {
                     $(this).val($items.eq(index).attr('data-slug'));
-                    $roleSuggest.hide();
+                    sjlHideRoleSuggest();
                 }
             });
 

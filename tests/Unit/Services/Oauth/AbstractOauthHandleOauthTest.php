@@ -542,5 +542,8 @@ class AbstractOauthHandleOauthTest extends TestCase
         $this->assertTrue($result['success']);
         $this->assertTrue($result['data']['two_factor_required']);
         $this->assertArrayHasKey('jwt', $result['data']);
+        // Marks the challenge as an OAuth login: completing it also checks the oauth permission.
+        $payload = json_decode((string) base64_decode(strtr(explode('.', $result['data']['jwt'])[1], '-_', '+/')), true);
+        $this->assertSame(1, $payload[\SimpleJWTLogin\Services\AuthenticateService::TFA_OAUTH_CLAIM]);
     }
 }

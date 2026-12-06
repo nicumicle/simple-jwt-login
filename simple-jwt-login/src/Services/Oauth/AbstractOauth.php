@@ -744,6 +744,7 @@ abstract class AbstractOauth extends BaseOauth implements OauthInterface
             'iat'                                  => time(),
             'exp'                                  => time() + $ttlSeconds,
             AuthenticateService::TFA_PENDING_CLAIM => 1,
+            AuthenticateService::TFA_OAUTH_CLAIM   => 1,
             'tfa_user_id'                          => $userId,
             'tfa_nonce'                            => $nonce['key'],
             'tfa_provider'                         => $providerClass,

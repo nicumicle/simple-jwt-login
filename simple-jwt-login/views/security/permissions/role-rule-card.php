@@ -112,7 +112,7 @@ $ruleModes = [
                     />
                 </div>
                 <p class="sjl-gen-feature-desc">
-                    <?php echo esc_html__('Roles not registered on this site can be typed too. Names are matched exactly (case-sensitive).', 'simple-jwt-login'); ?>
+                    <?php echo esc_html__('Use the name of a role registered on this site. Names are matched exactly (case-sensitive).', 'simple-jwt-login'); ?>
                 </p>
             </div>
 

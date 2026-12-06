@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use SimpleJWTLogin\ErrorCodes;
 use SimpleJWTLogin\Helpers\ServerHelper;
 use SimpleJWTLogin\Libraries\JWT\JWT;
+use SimpleJWTLogin\Modules\AuditEvents;
 use SimpleJWTLogin\Modules\Settings\AuthenticationSettings;
 use SimpleJWTLogin\Modules\SimpleJWTLoginHooks;
 use SimpleJWTLogin\Modules\SimpleJWTLoginSettings;
@@ -263,11 +264,17 @@ class TwoFactorVerifyServiceTest extends TestCase
     }
 
     /**
-     * [permissions, refused with (null = JWT issued), refresh token lifetime in minutes (global 1440)]
+     * [permissions, refused with (null = JWT issued), refresh token lifetime in minutes (global 1440), extra interim claims]
      */
     public static function finalJwtPermissionsProvider(): array
     {
+        $oauthDenied = ['oauth' => ['enabled' => true, 'roles' => ['disabled']]];
+        $oauthClaim  = [AuthenticateService::TFA_OAUTH_CLAIM => 1];
+
         return [
+            'OAuth challenge, oauth refused'    => [$oauthDenied, ErrorCodes::ERR_OAUTH_ROLE_NOT_ALLOWED, 0, $oauthClaim],
+            'password challenge, oauth refused' => [$oauthDenied, null, 1440, []],
+            'OAuth challenge, oauth allowed'    => [[], null, 1440, $oauthClaim],
             'defaults'                     => [[], null, 1440],
             'role refused'                 => [
                 ['get_jwt' => ['enabled' => true, 'roles' => ['disabled']]],
@@ -291,8 +298,12 @@ class TwoFactorVerifyServiceTest extends TestCase
      * The final JWT after 2FA follows Security > Permissions too, and the interim JWT is used up.
      */
     #[DataProvider('finalJwtPermissionsProvider')]
-    public function testFinalJwtFollowsPermissions(array $permissions, ?int $refusedWith, int $refreshMinutes): void
-    {
+    public function testFinalJwtFollowsPermissions(
+        array $permissions,
+        ?int $refusedWith,
+        int $refreshMinutes,
+        array $interimClaims = []
+    ): void {
         $this->bridgeMock = $this->createMock(TwoFactorBridge::class);
         $this->bridgeMock->method('isAvailable')->willReturn(true);
         $this->bridgeMock->method('isRateLimited')->willReturn(false);
@@ -309,7 +320,17 @@ class TwoFactorVerifyServiceTest extends TestCase
                 'refresh_ttl'           => 1440,
             ],
             'permissions'     => $permissions,
+            'audit_log'       => [
+                'enabled'        => true,
+                'enabled_events' => [AuditEvents::AUTH_2FA_VERIFY_FAILED],
+            ],
         ]));
+        $firedHooks = [];
+        $this->wordPressDataMock->method('doAction')->willReturnCallback(
+            function ($hookName) use (&$firedHooks) {
+                $firedHooks[] = $hookName;
+            }
+        );
         $this->wordPressDataMock->method('getUserDetailsById')->willReturn('user');
         $this->wordPressDataMock->method('isInstanceOfuser')->willReturn(true);
         $this->wordPressDataMock->method('getUserProperty')->willReturn('test@test.com');
@@ -336,16 +357,23 @@ class TwoFactorVerifyServiceTest extends TestCase
             $this->expectExceptionCode($refusedWith);
         }
 
-        $result = $service
-            ->withRequest(['JWT' => $this->makeInterimJwt(), 'code' => '123456'])
-            ->withCookies([])
-            ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']))
-            ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
-            ->withRefreshTokenRepository($refreshTokenRepo)
-            ->withTwoFactorBridge($this->bridgeMock)
-            ->makeAction();
+        try {
+            $result = $service
+                ->withRequest(['JWT' => $this->makeInterimJwt($interimClaims), 'code' => '123456'])
+                ->withCookies([])
+                ->withServerHelper(new ServerHelper(['REMOTE_ADDR' => '10.9.9.9']))
+                ->withSettings(new SimpleJWTLoginSettings($this->wordPressDataMock))
+                ->withRefreshTokenRepository($refreshTokenRepo)
+                ->withTwoFactorBridge($this->bridgeMock)
+                ->makeAction();
+        } catch (Exception $exception) {
+            // A refusal after a valid code is still a failed 2FA verification in the audit log.
+            $this->assertContains(SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED, $firedHooks);
+            throw $exception;
+        }
 
         $this->assertTrue($result);
+        $this->assertNotContains(SimpleJWTLoginHooks::AUDIT_2FA_VERIFY_FAILED, $firedHooks);
     }
 
     public function testJwtPayloadActionHookCannotOverwriteReservedClaims(): void

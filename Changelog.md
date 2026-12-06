@@ -12,7 +12,7 @@
   - Who can log in with OAuth: both OAuth flows (139). For a new user, the role of new users is checked before the user is created.
   - Token lifetime per role: a shorter (or longer, at most one year: 525600 minutes) JWT and refresh token lifetime per role. A user with several roles gets the shortest one; a role without a value counts as the global lifetime.
   - Allowed IPs per role: the client IP must be in the list of every role of the user that has a list (same format as the other IP lists, with `*` wildcards), checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login after the password (140).
-  - The new `simple_jwt_login_user_can` filter (`$allowed`, `$action`, `$user`: a `WP_User`, or null for a new OAuth user that is not created yet; enable it under Hooks) can override the role rules. The settings are stored under `permissions.*`; invalid values report errors 24001 to 24004 (role names are at most 64 characters, without commas, quotes, `< >` or `[ ]`). AI agents can change them only with "Allow changing roles".
+  - The new `simple_jwt_login_user_can` filter (`$allowed`, `$action`, `$user`: a `WP_User`, or null for a new OAuth user that is not created yet; enable it under Hooks) can override the role rules. The settings are stored under `permissions.*`; invalid values report errors 24001 to 24004 (role names are at most 64 characters, without leading or trailing spaces, commas, quotes, `< >` or `[ ]`). AI agents can change them only with "Allow changing roles".
 
 ### Fixes
 - Settings page: a save with more fields than PHP's `max_input_vars` is refused with an error, instead of resetting the settings PHP dropped to their defaults.

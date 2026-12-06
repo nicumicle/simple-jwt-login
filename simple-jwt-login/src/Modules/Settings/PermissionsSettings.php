@@ -142,14 +142,14 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
             if (is_array($values) && self::isEmptyRow($values)) {
                 continue;
             }
-            $this->assertValidRole((string) $role);
+            $this->assertValidRoleKey($role);
             $this->validateLifetime(is_array($values) ? $values : [null]);
         }
         foreach ($this->postRoles(self::ROLE_IPS) as $role => $ipList) {
             if (is_string($ipList) && trim($ipList) === '') {
                 continue;
             }
-            $this->assertValidRole((string) $role);
+            $this->assertValidRoleKey($role);
             $this->validateIpList($ipList);
         }
     }
@@ -308,7 +308,10 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
         $lifetimes = $this->getTokenLifetimes();
         $shortest  = null;
         foreach ($userRoles as $role) {
-            $minutes  = isset($lifetimes[$role][$key]) ? (int) $lifetimes[$role][$key] : $globalMinutes;
+            // A blank or zero override (stored as-is by an AI/API save) means "use the global lifetime".
+            $minutes  = isset($lifetimes[$role][$key]) && (int) $lifetimes[$role][$key] > 0
+                ? (int) $lifetimes[$role][$key]
+                : $globalMinutes;
             $shortest = $shortest === null ? $minutes : min($shortest, $minutes);
         }
 
@@ -395,6 +398,21 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
     }
 
     /**
+     * A key of the lifetime or IP map is read as-is, so " editor " would never match the editor role.
+     *
+     * @param int|string $role
+     * @throws Exception
+     */
+    private function assertValidRoleKey($role)
+    {
+        $role = (string) $role;
+        if ($role !== trim($role)) {
+            $this->assertValidRole(null);
+        }
+        $this->assertValidRole($role);
+    }
+
+    /**
      * @param mixed $role
      * @throws Exception
      */
@@ -420,7 +438,7 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
         throw new Exception(
             esc_html(sprintf(
                 /* translators: %d: maximum length of a role name */
-                __('Permissions must use role names of at most %d characters, without commas, quotes, < > or [ ].', 'simple-jwt-login'),
+                __('Permissions must use role names of at most %d characters, without leading or trailing spaces, commas, quotes, < > or [ ].', 'simple-jwt-login'),
                 self::ROLE_MAX_LENGTH
             )),
             absint($this->settingsErrors->generateCode(
@@ -514,7 +532,9 @@ class PermissionsSettings extends BaseSettings implements SettingsInterface
             return true;
         }
 
-        return preg_match('/^(\d{1,3}|\*)(\.(\d{1,3}|\*)){3}$/', $entry) === 1;
+        $octet = '(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d|\*)';
+
+        return preg_match('/^' . $octet . '(\.' . $octet . '){3}$/', $entry) === 1;
     }
 
     /**

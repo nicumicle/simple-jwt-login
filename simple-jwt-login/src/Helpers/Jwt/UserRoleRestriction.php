@@ -226,7 +226,8 @@ class UserRoleRestriction
     private static function hasAnyRole(array $userRoles, array $roles)
     {
         foreach ($userRoles as $userRole) {
-            if (in_array($userRole, $roles, true)) {
+            // WordPress turns a numeric role name ("123") into an integer key.
+            if (in_array((string) $userRole, $roles, true)) {
                 return true;
             }
         }

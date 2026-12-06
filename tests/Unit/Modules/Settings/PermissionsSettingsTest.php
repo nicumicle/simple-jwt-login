@@ -244,7 +244,7 @@ class PermissionsSettingsTest extends TestCase
             'leading zero' => ['jwt_ttl' => '0015'],
         ]];
         $post['permission_role_ips'] = ['enabled' => '1', 'roles' => [
-            'editor' => '10.0.0.1, 10.0.*.*, ::1',
+            'editor' => '10.0.0.1, 10.0.*.*, ::1, 255.255.*.*, 0.*.*.*, 192.168.0.199',
             'author' => '',
         ]];
 
@@ -290,6 +290,8 @@ class PermissionsSettingsTest extends TestCase
             'huge digit string, leading zeros' => [['editor' => ['refresh_ttl' => '000' . str_repeat('9', 25)]], $lifetimeCode],
             'bad role'                     => [['<b>' => ['jwt_ttl' => '10']], $rolesCode],
             'bracket in role'              => [['a[b' => ['jwt_ttl' => '10']], $rolesCode],
+            'spaces around the role key'   => [[' editor ' => ['jwt_ttl' => '10']], $rolesCode],
+            'trailing space in the role key' => [['editor ' => ['jwt_ttl' => '10']], $rolesCode],
         ];
     }
 
@@ -324,6 +326,13 @@ class PermissionsSettingsTest extends TestCase
             'longer role value'                        => [$enabled,['partner'], 600, 9000],
             'several roles: shortest wins'             => [$enabled,['author', 'editor'], 15, 120],
             'role without value counts as global'      => [$enabled,['partner', 'subscriber'], 60, 1440],
+            // Saved as-is through the AI/API settings save, without the admin form clean-up.
+            'stored blank values use global'           => [['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => '', 'refresh_ttl' => '']]], ['editor'], 60, 1440],
+            'stored null values use global'            => [['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => null, 'refresh_ttl' => null]]], ['editor'], 60, 1440],
+            'stored zero values use global'            => [['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => '0', 'refresh_ttl' => 0]]], ['editor'], 60, 1440],
+            'stored blank JWT, refresh value kept'     => [['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => '', 'refresh_ttl' => '30']]], ['editor'], 60, 30],
+            'stored string value'                      => [['enabled' => true, 'roles' => ['editor' => ['jwt_ttl' => '15']]], ['editor'], 15, 1440],
+            'integer role key'                         => [['enabled' => true, 'roles' => [123 => ['jwt_ttl' => 15]]], [123], 15, 1440],
         ];
     }
 
@@ -368,6 +377,9 @@ class PermissionsSettingsTest extends TestCase
             'too many parts'  => [['editor' => '10.0.0.1.5'], $ipCode],
             'not a string'    => [['editor' => ['10.0.0.1']], $ipCode],
             'html'            => [['editor' => '<b>'], $ipCode],
+            'octet over 255'  => [['editor' => '999.0.0.1'], $ipCode],
+            'wildcard, octet over 255' => [['editor' => '10.256.*.*'], $ipCode],
+            'spaces around the role key' => [[' editor ' => '10.0.0.1'], $rolesCode],
             // "permission_role_ips[roles][a[b]]" reaches PHP as the key "a[b".
             'bracket in role' => [['a[b' => '10.0.0.1'], $rolesCode],
         ];

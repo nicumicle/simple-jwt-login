@@ -135,6 +135,9 @@ class TwoFactorVerifyService extends AuthenticateService implements ServiceInter
 
         try {
             // The role may have changed since the challenge was issued.
+            if (!empty($interimPayload[self::TFA_OAUTH_CLAIM])) {
+                $this->validateUserCan(PermissionsSettings::ACTION_OAUTH, $user);
+            }
             $this->validateUserCan(PermissionsSettings::ACTION_GET_JWT, $user);
             $this->validateUserIp($user);
         } catch (Exception $exception) {

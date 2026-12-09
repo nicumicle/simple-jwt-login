@@ -29,8 +29,8 @@ wp jwt config --help
 | [`wp jwt api-key create` / `list` / `get` / `update` / `revoke` / `delete`](#wp-jwt-api-key) | Manage API keys |
 | [`wp jwt auth-code list` / `add` / `remove`](#wp-jwt-auth-code) | Manage auth codes |
 | [`wp jwt rule list` / `add` / `remove`](#wp-jwt-rule) | Manage JWT Rules |
-| [`wp jwt integration list` / `enable` / `disable`](#wp-jwt-integration) | Turn OAuth providers and 3rd-party integrations on or off |
-| [`wp jwt config get` / `set` / `list` / `export` / `import` / `reset`](#settings) | Read, change and reset the settings |
+| [`wp jwt integration list` / `enable` / `disable`](#wp-jwt-integration) | Turn OAuth providers and third-party integrations on or off |
+| [`wp jwt config get` / `set` / `list` / `export` / `import` / `reset`](#settings) | Read, change, and reset the settings |
 | [`wp jwt doctor`](#wp-jwt-doctor) | Versions, REST URLs, endpoints and configuration warnings |
 | [`wp jwt security-report`](#wp-jwt-security-report) | Security score (A-F) and findings |
 | [`wp jwt explain-error`](#wp-jwt-explain-error) | What an error code means and which settings to check |
@@ -54,7 +54,7 @@ wp jwt completion --shell=zsh > ~/.wp-completion.zsh && echo 'source ~/.wp-compl
 wp jwt completion --line="wp jwt key r"      # the suggestions for a line: rotate
 ```
 
-Commands, subcommands and options are completed (`wp jwt we<TAB>` → `webhook`, `wp jwt webhook add --ev<TAB>` → `--events=`), option values are not. A line with a global option before `jwt` (`wp --path=... jwt`) is completed by WP-CLI only.
+Commands, subcommands, and options are completed (`wp jwt we<TAB>` → `webhook`, `wp jwt webhook add --ev<TAB>` → `--events=`), option values are not. A line with a global option before `jwt` (`wp --path=... jwt`) is completed by WP-CLI only.
 
 ## Setup
 
@@ -433,7 +433,7 @@ wp jwt rule remove 1 --yes
 
 ### `wp jwt integration`
 
-Turn OAuth providers (Google, Auth0, Facebook, GitHub) and 3rd-party integrations (WPGraphQL, Two-Factor, Force Login, WooCommerce) on or off. Their other settings are under `integrations.oauth.<slug>` and `integrations.3rdparty.<slug>` (`wp jwt config list`).
+Turn OAuth providers (Google, Auth0, Facebook, GitHub) and third-party integrations (WPGraphQL, Two-Factor, Force Login, WooCommerce) on or off. Their other settings are under `integrations.oauth.<slug>` and `integrations.3rdparty.<slug>` (`wp jwt config list`).
 
 ```
 wp jwt integration list [--fields=<fields>] [--format=<format>]

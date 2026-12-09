@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple JWT Login - JWT Authentication for REST API 4.3.1\n"
+"Project-Id-Version: Simple JWT Login - JWT Authentication for REST API 4.3.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/simple-jwt-login\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T06:12:52+00:00\n"
+"POT-Creation-Date: 2026-12-09T05:37:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: simple-jwt-login\n"
@@ -472,7 +472,7 @@ msgid "Password"
 msgstr ""
 
 #: src/Cli/SimpleJWTLoginCommand.php:429
-#: src/Services/AuthenticateService.php:672
+#: src/Services/AuthenticateService.php:711
 msgid "Authentication is not enabled."
 msgstr ""
 
@@ -495,14 +495,14 @@ msgid "Unable to save the revoked token."
 msgstr ""
 
 #: src/Cli/TokenService.php:161
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:111
-#: src/Services/DeleteUserService.php:78
-#: src/Services/DeleteUserService.php:95
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:68
-#: src/Services/LoginService.php:73
-#: src/Services/Oauth/AbstractOauth.php:326
-#: src/Services/Oauth/AbstractOauth.php:330
-#: src/Services/RefreshTokenService.php:111
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:124
+#: src/Services/DeleteUserService.php:86
+#: src/Services/DeleteUserService.php:107
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:69
+#: src/Services/LoginService.php:81
+#: src/Services/Oauth/AbstractOauth.php:332
+#: src/Services/Oauth/AbstractOauth.php:336
+#: src/Services/RefreshTokenService.php:121
 #: src/Services/RevokeTokenService.php:66
 #: src/Services/ValidateTokenService.php:59
 msgid "User not found."
@@ -562,6 +562,35 @@ msgstr ""
 
 #: src/Helpers/Jwt/JwtAudience.php:75
 msgid "The JWT was not issued for this audience (aud)."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:105
+msgid "This user is not allowed to sign in from this IP address."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:163
+msgid "This user is not allowed to auto-login."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:165
+#: src/Services/ResetPasswordService.php:213
+msgid "This user is not allowed to change the password."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:167
+msgid "This user can not be deleted."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:169
+msgid "This user is not allowed to create API keys."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:171
+msgid "This user is not allowed to log in with OAuth."
+msgstr ""
+
+#: src/Helpers/Jwt/UserRoleRestriction.php:173
+msgid "This user is not allowed to authenticate."
 msgstr ""
 
 #: src/Libraries/JWT/JWT.php:72
@@ -1142,7 +1171,7 @@ msgstr ""
 
 #: src/Modules/AuditEvents.php:120
 #: views/security/api-keys-view.php:338
-#: views/user-api-keys.php:220
+#: views/user-api-keys.php:227
 msgid "API Key Created"
 msgstr ""
 
@@ -1354,18 +1383,39 @@ msgstr ""
 msgid "%1$s Redirect URI is required when exchange code is enabled."
 msgstr ""
 
+#: src/Modules/Settings/PermissionsSettings.php:378
+msgid "The permission mode must be \"allow\" or \"deny\"."
+msgstr ""
+
+#. translators: %s: WordPress role name/slug that was not found.
+#: src/Modules/Settings/PermissionsSettings.php:428
+#: src/Modules/Settings/ProtectEndpointSettings.php:93
+#, php-format
+msgid "Role \"%s\" does not exist in WordPress."
+msgstr ""
+
+#. translators: %d: maximum length of a role name
+#: src/Modules/Settings/PermissionsSettings.php:441
+#, php-format
+msgid "Permissions must use role names of at most %d characters, without leading or trailing spaces, commas, quotes, < > or [ ]."
+msgstr ""
+
+#. translators: %d: maximum lifetime in minutes
+#: src/Modules/Settings/PermissionsSettings.php:490
+#, php-format
+msgid "Token lifetimes per role must be whole numbers of minutes from 1 to %d (one year)."
+msgstr ""
+
+#: src/Modules/Settings/PermissionsSettings.php:516
+msgid "Allowed IPs per role must be IP addresses separated by commas (wildcards like 10.0.*.* are allowed)."
+msgstr ""
+
 #: src/Modules/Settings/ProtectEndpointSettings.php:66
 msgid "You need to add at least one endpoint."
 msgstr ""
 
 #: src/Modules/Settings/ProtectEndpointSettings.php:81
 msgid "A \"JWT + Roles\" rule must have at least one role specified."
-msgstr ""
-
-#. translators: %s: WordPress role name/slug that was not found.
-#: src/Modules/Settings/ProtectEndpointSettings.php:93
-#, php-format
-msgid "Role \"%s\" does not exist in WordPress."
 msgstr ""
 
 #: src/Modules/Settings/RegisterSettings.php:37
@@ -1434,7 +1484,7 @@ msgstr ""
 msgid "Client IP address"
 msgstr ""
 
-#: src/Modules/Settings/SettingsFactory.php:64
+#: src/Modules/Settings/SettingsFactory.php:66
 msgid "Settings implementation not found."
 msgstr ""
 
@@ -1448,7 +1498,7 @@ msgid "General"
 msgstr ""
 
 #: src/Modules/Settings/SettingsTabRegistry.php:56
-#: views/dashboard-view.php:297
+#: views/dashboard-view.php:298
 msgid "Routes"
 msgstr ""
 
@@ -1475,7 +1525,7 @@ msgstr ""
 #: src/Modules/Settings/SettingsTabRegistry.php:83
 #: views/security/api-keys-view.php:261
 #: views/security/revoked-tokens-view.php:73
-#: views/user-api-keys.php:144
+#: views/user-api-keys.php:151
 msgid "Delete"
 msgstr ""
 
@@ -1512,7 +1562,7 @@ msgid "Revoke Token"
 msgstr ""
 
 #: src/Modules/Settings/SettingsTabRegistry.php:133
-#: views/dashboard-view.php:312
+#: views/dashboard-view.php:313
 #: views/general-view.php:315
 #: views/integrations/3rd-party/ai-abilities.php:300
 msgid "Security"
@@ -1535,80 +1585,88 @@ msgid "Protect Endpoints"
 msgstr ""
 
 #: src/Modules/Settings/SettingsTabRegistry.php:156
+#: views/security/api-keys-view.php:179
+#: views/security/api-keys-view.php:220
+#: views/user-api-keys.php:76
+#: views/user-api-keys.php:113
+msgid "Permissions"
+msgstr ""
+
+#: src/Modules/Settings/SettingsTabRegistry.php:164
 #: views/dashboard-view.php:80
 msgid "CORS"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:164
-#: src/Modules/Settings/SettingsTabRegistry.php:168
+#: src/Modules/Settings/SettingsTabRegistry.php:172
+#: src/Modules/Settings/SettingsTabRegistry.php:176
 #: views/dashboard-view.php:101
 #: views/security/api-keys-view.php:52
 msgid "API Keys"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:173
-#: src/Modules/Settings/SettingsTabRegistry.php:177
+#: src/Modules/Settings/SettingsTabRegistry.php:181
+#: src/Modules/Settings/SettingsTabRegistry.php:185
 #: views/security/revoked-tokens-view.php:37
 msgid "Revoked Tokens"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:183
+#: src/Modules/Settings/SettingsTabRegistry.php:191
 msgid "Integrations"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:189
-#: src/Modules/Settings/SettingsTabRegistry.php:193
+#: src/Modules/Settings/SettingsTabRegistry.php:197
+#: src/Modules/Settings/SettingsTabRegistry.php:201
 #: views/dashboard-view.php:127
 msgid "OAuth"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:198
-#: src/Modules/Settings/SettingsTabRegistry.php:202
+#: src/Modules/Settings/SettingsTabRegistry.php:206
+#: src/Modules/Settings/SettingsTabRegistry.php:210
 #: views/dashboard-view.php:134
 msgid "Third Party Integrations"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:208
-#: src/Modules/Settings/SettingsTabRegistry.php:214
+#: src/Modules/Settings/SettingsTabRegistry.php:216
+#: src/Modules/Settings/SettingsTabRegistry.php:222
 #: views/dashboard-view.php:151
 #: views/webhooks/config.php:25
 msgid "Webhooks"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:218
-#: src/Modules/Settings/SettingsTabRegistry.php:243
+#: src/Modules/Settings/SettingsTabRegistry.php:226
+#: src/Modules/Settings/SettingsTabRegistry.php:251
 msgid "Config"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:223
+#: src/Modules/Settings/SettingsTabRegistry.php:231
 #: views/dashboard-view.php:159
 msgid "Webhook Logs"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:227
-#: src/Modules/Settings/SettingsTabRegistry.php:252
+#: src/Modules/Settings/SettingsTabRegistry.php:235
+#: src/Modules/Settings/SettingsTabRegistry.php:260
 msgid "Logs"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:233
-#: src/Modules/Settings/SettingsTabRegistry.php:239
+#: src/Modules/Settings/SettingsTabRegistry.php:241
+#: src/Modules/Settings/SettingsTabRegistry.php:247
 #: views/dashboard-view.php:167
 msgid "Audit Logs"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:248
+#: src/Modules/Settings/SettingsTabRegistry.php:256
 #: views/dashboard-view.php:174
 msgid "Audit Log Entries"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:259
-#: src/Modules/Settings/SettingsTabRegistry.php:263
+#: src/Modules/Settings/SettingsTabRegistry.php:267
+#: src/Modules/Settings/SettingsTabRegistry.php:271
 #: views/dashboard-view.php:141
 msgid "Hooks"
 msgstr ""
 
-#: src/Modules/Settings/SettingsTabRegistry.php:268
-#: src/Modules/Settings/SettingsTabRegistry.php:272
+#: src/Modules/Settings/SettingsTabRegistry.php:276
+#: src/Modules/Settings/SettingsTabRegistry.php:280
 #: views/jwt-decoder-view.php:15
 msgid "JWT Decoder"
 msgstr ""
@@ -1649,87 +1707,91 @@ msgstr ""
 msgid "Webhook #%d: only HTTPS URLs are allowed."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:65
+#: src/Modules/SimpleJWTLoginHooks.php:66
 msgid "Triggered after a successful user login via JWT."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:75
+#: src/Modules/SimpleJWTLoginHooks.php:76
 msgid "Called before redirecting the user to their specified login destination."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:87
+#: src/Modules/SimpleJWTLoginHooks.php:88
 msgid "Triggered after a new user account is successfully created."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:98
+#: src/Modules/SimpleJWTLoginHooks.php:99
 msgid "Executed immediately after a user account is deleted."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:111
+#: src/Modules/SimpleJWTLoginHooks.php:112
 msgid "Allows modification of JWT payload parameters during authentication."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:124
+#: src/Modules/SimpleJWTLoginHooks.php:125
 msgid "Customizes the response for autologin when no redirect is configured."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:137
+#: src/Modules/SimpleJWTLoginHooks.php:138
 msgid "Replaces the default reset password email template with a custom one."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:150
+#: src/Modules/SimpleJWTLoginHooks.php:151
 msgid "Allows customization of the authentication endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:163
+#: src/Modules/SimpleJWTLoginHooks.php:164
 msgid "Allows customization of the delete user endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:176
+#: src/Modules/SimpleJWTLoginHooks.php:177
 msgid "Allows customization of the refresh token endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:189
+#: src/Modules/SimpleJWTLoginHooks.php:190
 msgid "Allows customization of the register user endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:202
+#: src/Modules/SimpleJWTLoginHooks.php:203
 msgid "Allows customization of the send reset password endpoint response. Runs only for emails that belong to a user: if it changes the response, callers can tell which emails have an account."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:215
+#: src/Modules/SimpleJWTLoginHooks.php:216
 msgid "Allows customization of the change user password endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:228
+#: src/Modules/SimpleJWTLoginHooks.php:229
 msgid "Allows customization of the revoke token endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:241
+#: src/Modules/SimpleJWTLoginHooks.php:242
 msgid "Allows customization of the validate token endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:254
+#: src/Modules/SimpleJWTLoginHooks.php:255
 msgid "This is executed before generating the JWT payload."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:258
+#: src/Modules/SimpleJWTLoginHooks.php:259
 msgid "This will allow you to append extra properties in JWT on authentication."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:272
+#: src/Modules/SimpleJWTLoginHooks.php:273
 msgid "Runs before any Simple JWT Login REST endpoint is processed."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:285
+#: src/Modules/SimpleJWTLoginHooks.php:286
 msgid "Allows customization of the two-factor challenge response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginHooks.php:298
+#: src/Modules/SimpleJWTLoginHooks.php:299
 msgid "Allows customization of the two-factor verify endpoint response."
 msgstr ""
 
-#: src/Modules/SimpleJWTLoginSettings.php:283
+#: src/Modules/SimpleJWTLoginHooks.php:313
+msgid "Decides if a user may do an action, after the Security > Permissions rules. $action is get_jwt, autologin, reset_password, delete_user, api_keys or oauth. $user is a WP_User, or null for a new OAuth user that is not created yet. Return false to refuse, or true to allow."
+msgstr ""
+
+#: src/Modules/SimpleJWTLoginSettings.php:292
 msgid "Something is wrong. We can not save the settings."
 msgstr ""
 
@@ -1801,7 +1863,13 @@ msgstr ""
 msgid "(string) User's locale. Default empty."
 msgstr ""
 
-#: src/Plugin/AdminUI.php:157
+#. translators: %d: the PHP max_input_vars value
+#: src/Plugin/AdminUI.php:161
+#, php-format
+msgid "The settings were not saved: the form has more fields than PHP accepts (max_input_vars = %d). Raise max_input_vars and save again."
+msgstr ""
+
+#: src/Plugin/AdminUI.php:177
 msgid "Settings successfully saved"
 msgstr ""
 
@@ -1809,64 +1877,64 @@ msgstr ""
 msgid "OAuth Error:"
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:115
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:128
 msgid "Too many failed attempts. Please wait before trying again."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:120
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:133
 msgid "Session expired. Please log in again."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:124
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:137
 msgid "Please enter your two-factor code."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:130
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:115
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:143
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:116
 msgid "Too many invalid two-factor codes. Your password was reset, check your email to set a new one."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:135
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:148
 msgid "Invalid two-factor code. Please try again."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:160
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:177
 msgid "Missing authentication token."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:173
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:177
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:190
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:194
 msgid "Invalid authentication token."
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:194
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:211
 #: views/integrations/3rd-party/two-factor.php:59
 msgid "Two-Factor Authentication"
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:240
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:257
 #: views/integrations/oauth/2fa-login-form.php:38
 msgid "Two-Factor Code"
 msgstr ""
 
-#: src/Plugin/OAuthTwoFactorLoginHandler.php:249
+#: src/Plugin/OAuthTwoFactorLoginHandler.php:266
 #: views/integrations/oauth/2fa-login-form.php:56
 msgid "Verify"
 msgstr ""
 
-#: src/Plugin/UserApiKeysPage.php:33
-#: src/Plugin/UserApiKeysPage.php:34
-#: views/user-api-keys.php:94
+#: src/Plugin/UserApiKeysPage.php:36
+#: src/Plugin/UserApiKeysPage.php:37
+#: views/user-api-keys.php:101
 msgid "My API Keys"
 msgstr ""
 
 #: src/Repositories/Wordpress/WordPressRepository.php:558
-#: src/Services/AuthenticateService.php:343
-#: src/Services/AuthenticateService.php:347
-#: src/Services/AuthenticateService.php:390
-#: src/Services/AuthenticateService.php:394
-#: src/Services/Oauth/AbstractOauth.php:493
-#: src/Services/Oauth/AbstractOauth.php:497
+#: src/Services/AuthenticateService.php:351
+#: src/Services/AuthenticateService.php:355
+#: src/Services/AuthenticateService.php:398
+#: src/Services/AuthenticateService.php:402
+#: src/Services/Oauth/AbstractOauth.php:568
+#: src/Services/Oauth/AbstractOauth.php:572
 msgid "Wrong user credentials."
 msgstr ""
 
@@ -1914,7 +1982,7 @@ msgstr ""
 msgid "Invalid permission: %1$s"
 msgstr ""
 
-#: src/Services/ApiKeys/CreateApiKeyService.php:44
+#: src/Services/ApiKeys/CreateApiKeyService.php:50
 msgid "Failed to create API key."
 msgstr ""
 
@@ -1934,156 +2002,156 @@ msgstr ""
 msgid "API key updated successfully."
 msgstr ""
 
-#: src/Services/AuthenticateService.php:279
+#: src/Services/AuthenticateService.php:287
 msgid "The email, username, or login parameter is missing from the request."
 msgstr ""
 
-#: src/Services/AuthenticateService.php:285
+#: src/Services/AuthenticateService.php:293
 msgid "The password or password_hash parameter is missing from request."
 msgstr ""
 
-#: src/Services/AuthenticateService.php:295
+#: src/Services/AuthenticateService.php:303
 msgid "Authentication with password_hash is not enabled."
 msgstr ""
 
-#: src/Services/AuthenticateService.php:509
-#: src/Services/Oauth/AbstractOauth.php:590
-#: src/Services/Oauth/AbstractOauth.php:651
+#: src/Services/AuthenticateService.php:533
+#: src/Services/Oauth/AbstractOauth.php:673
+#: src/Services/Oauth/AbstractOauth.php:734
 msgid "Unable to create two-factor nonce."
 msgstr ""
 
-#: src/Services/AuthenticateService.php:623
+#: src/Services/AuthenticateService.php:648
 msgid "Unable to save the refresh token."
 msgstr ""
 
 #. translators: %s: client IP address
-#: src/Services/AuthenticateService.php:656
+#: src/Services/AuthenticateService.php:695
 #, php-format
 msgid "You are not allowed to Authenticate from this IP: %s"
 msgstr ""
 
-#: src/Services/BaseService.php:231
+#: src/Services/BaseService.php:232
 msgid "This JWT requires two-factor verification before it can be used."
 msgstr ""
 
 #. translators: 1: JWT property name, 2: settings parameter
-#: src/Services/BaseService.php:245
+#: src/Services/BaseService.php:246
 #, php-format
 msgid "Unable to find user %1$s property in JWT.( Settings: %2$s )"
 msgstr ""
 
 #. translators: %s: JWT property name
-#: src/Services/BaseService.php:264
+#: src/Services/BaseService.php:265
 #, php-format
 msgid "Unable to find user %s property in JWT."
 msgstr ""
 
-#: src/Services/BaseService.php:429
+#: src/Services/BaseService.php:457
 msgid "This JWT is invalid."
 msgstr ""
 
-#: src/Services/BaseService.php:555
+#: src/Services/BaseService.php:583
 msgid "Auth Code is required."
 msgstr ""
 
 #. translators: %s: auth code key name
-#: src/Services/BaseService.php:565
+#: src/Services/BaseService.php:593
 #, php-format
 msgid "Invalid Auth Code ( %s ) provided."
 msgstr ""
 
-#: src/Services/DeleteUserService.php:44
+#: src/Services/DeleteUserService.php:52
 msgid "Delete is not enabled."
 msgstr ""
 
-#: src/Services/DeleteUserService.php:52
-#: src/Services/ResetPasswordService.php:404
+#: src/Services/DeleteUserService.php:60
+#: src/Services/ResetPasswordService.php:432
 #: src/Services/RevokeTokenService.php:58
 #: src/Services/ValidateTokenService.php:51
 msgid "The `jwt` parameter is missing."
 msgstr ""
 
 #. translators: %s: client IP address
-#: src/Services/DeleteUserService.php:67
+#: src/Services/DeleteUserService.php:75
 #, php-format
 msgid "You are not allowed to delete users from this IP: %s"
 msgstr ""
 
-#: src/Services/DeleteUserService.php:125
+#: src/Services/DeleteUserService.php:137
 msgid "User was successfully deleted."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:38
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:39
 msgid "Two-factor authentication plugin is not active."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:46
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:47
 msgid "Interim JWT is missing."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:60
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:61
 msgid "Invalid interim JWT claims."
 msgstr ""
 
 #. translators: %d: number of seconds to wait
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:80
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:81
 #, php-format
 msgid "Too many failed attempts. Please wait %d seconds."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:93
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:94
 msgid "Invalid or expired two-factor nonce."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:97
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:98
 msgid "Invalid or expired two-factor session. Please authenticate again."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:108
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:109
 msgid "The two-factor code is missing."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:116
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:117
 msgid "Invalid two-factor code."
 msgstr ""
 
-#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:206
+#: src/Services/Integrations/TwoFactor/TwoFactorVerifyService.php:226
 msgid "A valid interim two-factor JWT is required."
 msgstr ""
 
-#: src/Services/LoginService.php:123
+#: src/Services/LoginService.php:136
 msgid "Auto-login is not enabled on this website."
 msgstr ""
 
-#: src/Services/LoginService.php:131
+#: src/Services/LoginService.php:144
 msgid "JWT is missing."
 msgstr ""
 
-#: src/Services/LoginService.php:139
+#: src/Services/LoginService.php:152
 msgid "This JWT requires two-factor verification before it can be used for login."
 msgstr ""
 
 #. translators: %s: client IP address
-#: src/Services/LoginService.php:155
+#: src/Services/LoginService.php:168
 #, php-format
 msgid "This IP[ %s ] is not allowed to auto-login."
 msgstr ""
 
-#: src/Services/LoginService.php:170
+#: src/Services/LoginService.php:183
 msgid "The JWT issuer(iss) is not allowed to auto-login."
 msgstr ""
 
 #. translators: %s = token parameter name
-#: src/Services/Oauth/AbstractOauth.php:190
+#: src/Services/Oauth/AbstractOauth.php:192
 #, php-format
 msgid "The code or %1$s parameter is missing from request."
 msgstr ""
 
-#: src/Services/Oauth/AbstractOauth.php:222
+#: src/Services/Oauth/AbstractOauth.php:224
 msgid "The code you provided is invalid."
 msgstr ""
 
-#: src/Services/Oauth/AbstractOauth.php:421
+#: src/Services/Oauth/AbstractOauth.php:427
 msgid "The OAuth state is invalid. Please start the login again."
 msgstr ""
 
@@ -2157,11 +2225,11 @@ msgstr ""
 msgid "The email address of this Google account is not verified."
 msgstr ""
 
-#: src/Services/OAuthService.php:42
+#: src/Services/OAuthService.php:43
 msgid "The Oauth provider is invalid."
 msgstr ""
 
-#: src/Services/OAuthService.php:61
+#: src/Services/OAuthService.php:62
 msgid "This Oauth provider is not available."
 msgstr ""
 
@@ -2177,125 +2245,125 @@ msgstr ""
 msgid "User was logged in."
 msgstr ""
 
-#: src/Services/RefreshTokenService.php:78
+#: src/Services/RefreshTokenService.php:86
 msgid "Refresh Token endpoint is not enabled."
 msgstr ""
 
-#: src/Services/RefreshTokenService.php:93
+#: src/Services/RefreshTokenService.php:101
 msgid "Refresh token is missing."
 msgstr ""
 
-#: src/Services/RefreshTokenService.php:104
-#: src/Services/RefreshTokenService.php:151
+#: src/Services/RefreshTokenService.php:112
+#: src/Services/RefreshTokenService.php:165
 msgid "Invalid refresh token."
 msgstr ""
 
-#: src/Services/RefreshTokenService.php:122
+#: src/Services/RefreshTokenService.php:132
 msgid "Refresh token has been revoked."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:62
+#: src/Services/RegisterUserService.php:65
 msgid "User already exists."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:240
+#: src/Services/RegisterUserService.php:246
 msgid "Register is not allowed."
 msgstr ""
 
 #. translators: %s: client IP address
-#: src/Services/RegisterUserService.php:257
+#: src/Services/RegisterUserService.php:263
 #, php-format
 msgid "This IP[%s] is not allowed to register users."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:267
+#: src/Services/RegisterUserService.php:273
 msgid "Missing email."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:275
+#: src/Services/RegisterUserService.php:281
 msgid "Missing password."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:282
+#: src/Services/RegisterUserService.php:288
 msgid "Invalid email address."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:289
+#: src/Services/RegisterUserService.php:295
 msgid "The user_login parameter must be a text value."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:296
+#: src/Services/RegisterUserService.php:302
 msgid "Username must be less than 60 characters."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:302
+#: src/Services/RegisterUserService.php:308
 msgid "Email must be less than 60 characters."
 msgstr ""
 
-#: src/Services/RegisterUserService.php:321
+#: src/Services/RegisterUserService.php:327
 msgid "This website does not allows users from this domain."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:42
+#: src/Services/ResetPasswordService.php:51
 msgid "Reset Password is not allowed."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:58
+#: src/Services/ResetPasswordService.php:67
 msgid "Route called with invalid request method."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:76
+#: src/Services/ResetPasswordService.php:85
 msgid "Parameter new_password does not contain a valid base64 text."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:85
-#: src/Services/ResetPasswordService.php:162
+#: src/Services/ResetPasswordService.php:94
+#: src/Services/ResetPasswordService.php:174
 msgid "Missing code parameter."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:121
+#: src/Services/ResetPasswordService.php:133
 msgid "User Password has been changed."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:143
-#: src/Services/ResetPasswordService.php:323
+#: src/Services/ResetPasswordService.php:155
+#: src/Services/ResetPasswordService.php:351
 msgid "Missing email parameter."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:149
+#: src/Services/ResetPasswordService.php:161
 msgid "Missing new_password parameter."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:156
+#: src/Services/ResetPasswordService.php:168
 msgid "Missing code or jwt parameter."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:168
-#: src/Services/ResetPasswordService.php:329
+#: src/Services/ResetPasswordService.php:180
+#: src/Services/ResetPasswordService.php:357
 msgid "Invalid email parameter."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:276
+#: src/Services/ResetPasswordService.php:302
 msgid "The Code has been saved into the database."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:279
+#: src/Services/ResetPasswordService.php:305
 msgid "Reset password email has been sent."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:282
+#: src/Services/ResetPasswordService.php:308
 msgid "Invalid flow type."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:303
+#: src/Services/ResetPasswordService.php:331
 msgid "Wrong user."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:413
+#: src/Services/ResetPasswordService.php:441
 msgid "This JWT can not change your password."
 msgstr ""
 
-#: src/Services/ResetPasswordService.php:433
+#: src/Services/ResetPasswordService.php:461
 msgid "Invalid code provided."
 msgstr ""
 
@@ -2481,7 +2549,7 @@ msgstr ""
 #: views/audit-logs/logs-view.php:244
 #: views/security/api-keys-view.php:279
 #: views/security/revoked-tokens-view.php:90
-#: views/user-api-keys.php:161
+#: views/user-api-keys.php:168
 #: views/webhooks/logs-view.php:283
 msgid "First"
 msgstr ""
@@ -2489,7 +2557,7 @@ msgstr ""
 #: views/audit-logs/logs-view.php:249
 #: views/security/api-keys-view.php:284
 #: views/security/revoked-tokens-view.php:95
-#: views/user-api-keys.php:166
+#: views/user-api-keys.php:173
 #: views/webhooks/logs-view.php:288
 msgid "Prev"
 msgstr ""
@@ -2497,7 +2565,7 @@ msgstr ""
 #: views/audit-logs/logs-view.php:270
 #: views/security/api-keys-view.php:305
 #: views/security/revoked-tokens-view.php:116
-#: views/user-api-keys.php:187
+#: views/user-api-keys.php:194
 #: views/webhooks/logs-view.php:309
 msgid "Next"
 msgstr ""
@@ -2505,7 +2573,7 @@ msgstr ""
 #: views/audit-logs/logs-view.php:275
 #: views/security/api-keys-view.php:310
 #: views/security/revoked-tokens-view.php:121
-#: views/user-api-keys.php:192
+#: views/user-api-keys.php:199
 #: views/webhooks/logs-view.php:314
 msgid "Last"
 msgstr ""
@@ -2514,7 +2582,7 @@ msgstr ""
 #: views/audit-logs/logs-view.php:286
 #: views/security/api-keys-view.php:319
 #: views/security/revoked-tokens-view.php:130
-#: views/user-api-keys.php:201
+#: views/user-api-keys.php:208
 #: views/webhooks/logs-view.php:325
 #, php-format
 msgid "Page %1$d of %2$d (%3$d entries total)"
@@ -2577,7 +2645,7 @@ msgid "Configure JWT decryption key, algorithm, and other global plugin settings
 msgstr ""
 
 #: views/dashboard-view.php:124
-#: views/dashboard-view.php:221
+#: views/dashboard-view.php:222
 msgid "Configure"
 msgstr ""
 
@@ -2621,11 +2689,11 @@ msgstr ""
 msgid "View Entries"
 msgstr ""
 
-#: views/dashboard-view.php:223
+#: views/dashboard-view.php:224
 msgid "active"
 msgstr ""
 
-#: views/dashboard-view.php:246
+#: views/dashboard-view.php:247
 #: views/routes/auth-view.php:40
 #: views/routes/delete-view.php:41
 #: views/routes/login-view.php:43
@@ -2641,7 +2709,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: views/dashboard-view.php:246
+#: views/dashboard-view.php:247
 #: views/routes/auth-view.php:34
 #: views/routes/delete-view.php:35
 #: views/routes/login-view.php:37
@@ -2657,48 +2725,48 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: views/dashboard-view.php:265
+#: views/dashboard-view.php:266
 msgid "Security notices"
 msgstr ""
 
-#: views/dashboard-view.php:268
+#: views/dashboard-view.php:269
 msgid "Enabled options and settings that weaken the security of your site. Click a notice to open the setting."
 msgstr ""
 
-#: views/dashboard-view.php:273
+#: views/dashboard-view.php:274
 msgid "No security issues found in the current configuration."
 msgstr ""
 
-#: views/dashboard-view.php:284
+#: views/dashboard-view.php:285
 msgid "Critical"
 msgstr ""
 
-#: views/dashboard-view.php:285
+#: views/dashboard-view.php:286
 msgid "Warning"
 msgstr ""
 
-#: views/dashboard-view.php:300
+#: views/dashboard-view.php:301
 msgid "REST API endpoints exposed by this plugin."
 msgstr ""
 
-#: views/dashboard-view.php:315
+#: views/dashboard-view.php:316
 msgid "Access control, CORS policy, and authentication codes."
 msgstr ""
 
-#: views/dashboard-view.php:327
+#: views/dashboard-view.php:328
 #: views/security/auth-codes-view.php:39
 msgid "Configuration"
 msgstr ""
 
-#: views/dashboard-view.php:330
+#: views/dashboard-view.php:331
 msgid "Global plugin settings, third-party integrations, and WordPress hooks."
 msgstr ""
 
-#: views/dashboard-view.php:342
+#: views/dashboard-view.php:343
 msgid "Monitoring & Logs"
 msgstr ""
 
-#: views/dashboard-view.php:345
+#: views/dashboard-view.php:346
 msgid "Webhooks and audit logging for plugin events."
 msgstr ""
 
@@ -2999,7 +3067,7 @@ msgstr ""
 #: views/routes/revoke-token-view.php:62
 #: views/routes/validate-token-view.php:63
 #: views/security/api-keys-view.php:351
-#: views/user-api-keys.php:233
+#: views/user-api-keys.php:240
 msgid "Copy"
 msgstr ""
 
@@ -4246,49 +4314,50 @@ msgstr ""
 msgid "View file does not exists."
 msgstr ""
 
-#: views/layout.php:285
+#: views/layout.php:287
 #: views/routes/auth-view.php:517
 msgid "e.g. department"
 msgstr ""
 
-#: views/layout.php:290
+#: views/layout.php:292
 #: views/routes/auth-view.php:523
 msgid "e.g. engineering"
 msgstr ""
 
-#: views/layout.php:295
-#: views/layout.php:316
-#: views/layout.php:348
+#: views/layout.php:297
+#: views/layout.php:318
+#: views/layout.php:350
 #: views/routes/auth-view.php:287
 #: views/routes/auth-view.php:528
 #: views/security/auth-codes-view.php:126
+#: views/security/permissions/role-value-row.php:44
 #: views/security/protect-endpoints-view.php:95
 msgid "Remove"
 msgstr ""
 
-#: views/layout.php:306
+#: views/layout.php:308
 #: views/routes/auth-view.php:276
 msgid "e.g. x-app-id"
 msgstr ""
 
-#: views/layout.php:311
+#: views/layout.php:313
 #: views/routes/auth-view.php:282
 msgid "e.g. my-app"
 msgstr ""
 
-#: views/layout.php:327
+#: views/layout.php:329
 #: views/security/auth-codes-view.php:84
 #: views/security/auth-codes-view.php:109
 #: views/security/auth-codes-view.php:142
 msgid "Authentication Key"
 msgstr ""
 
-#: views/layout.php:332
+#: views/layout.php:334
 #: views/security/auth-codes-view.php:95
 msgid "WordPress new user Role ( when new users are created )"
 msgstr ""
 
-#: views/layout.php:340
+#: views/layout.php:342
 #: views/security/auth-codes-view.php:99
 msgid "Expiration date: YYYY-MM-DD HH:MM:SS ( Example: 2020-12-23 23:34:59)"
 msgstr ""
@@ -4538,6 +4607,7 @@ msgstr ""
 
 #: views/routes/delete-view.php:52
 #: views/routes/login-view.php:54
+#: views/security/permissions/role-value-row.php:24
 msgid "JWT"
 msgstr ""
 
@@ -5094,43 +5164,36 @@ msgstr ""
 
 #: views/security/api-keys-view.php:155
 #: views/security/api-keys-view.php:195
-#: views/user-api-keys.php:46
-#: views/user-api-keys.php:84
+#: views/user-api-keys.php:47
+#: views/user-api-keys.php:90
 msgid "Create API Key"
 msgstr ""
 
 #: views/security/api-keys-view.php:157
-#: views/user-api-keys.php:48
+#: views/user-api-keys.php:49
 msgid "The raw key is shown only once at creation - store it securely."
 msgstr ""
 
 #: views/security/api-keys-view.php:163
 #: views/security/api-keys-view.php:215
-#: views/user-api-keys.php:54
-#: views/user-api-keys.php:104
+#: views/user-api-keys.php:60
+#: views/user-api-keys.php:111
 msgid "Name"
 msgstr ""
 
 #: views/security/api-keys-view.php:166
-#: views/user-api-keys.php:57
+#: views/user-api-keys.php:63
 msgid "e.g. Mobile App"
 msgstr ""
 
 #: views/security/api-keys-view.php:171
-#: views/user-api-keys.php:62
+#: views/user-api-keys.php:68
 msgid "Expires at"
 msgstr ""
 
 #: views/security/api-keys-view.php:174
-#: views/user-api-keys.php:65
+#: views/user-api-keys.php:71
 msgid "Leave blank for no expiration."
-msgstr ""
-
-#: views/security/api-keys-view.php:179
-#: views/security/api-keys-view.php:220
-#: views/user-api-keys.php:70
-#: views/user-api-keys.php:106
-msgid "Permissions"
 msgstr ""
 
 #: views/security/api-keys-view.php:205
@@ -5138,7 +5201,7 @@ msgid "Existing API Keys"
 msgstr ""
 
 #: views/security/api-keys-view.php:210
-#: views/user-api-keys.php:99
+#: views/user-api-keys.php:106
 msgid "No API keys found."
 msgstr ""
 
@@ -5148,48 +5211,48 @@ msgid "User ID"
 msgstr ""
 
 #: views/security/api-keys-view.php:219
-#: views/user-api-keys.php:105
+#: views/user-api-keys.php:112
 msgid "Prefix"
 msgstr ""
 
 #: views/security/api-keys-view.php:221
-#: views/user-api-keys.php:107
+#: views/user-api-keys.php:114
 msgid "Expires (UTC)"
 msgstr ""
 
 #: views/security/api-keys-view.php:222
-#: views/user-api-keys.php:108
+#: views/user-api-keys.php:115
 msgid "Last Used"
 msgstr ""
 
 #: views/security/api-keys-view.php:223
 #: views/security/revoked-tokens-view.php:57
-#: views/user-api-keys.php:109
+#: views/user-api-keys.php:116
 msgid "Action"
 msgstr ""
 
 #: views/security/api-keys-view.php:250
-#: views/user-api-keys.php:133
+#: views/user-api-keys.php:140
 msgid "Revoked"
 msgstr ""
 
 #: views/security/api-keys-view.php:255
-#: views/user-api-keys.php:138
+#: views/user-api-keys.php:145
 msgid "Revoke"
 msgstr ""
 
 #: views/security/api-keys-view.php:339
-#: views/user-api-keys.php:221
+#: views/user-api-keys.php:228
 msgid "Copy the key below - it will not be shown again."
 msgstr ""
 
 #: views/security/api-keys-view.php:345
-#: views/user-api-keys.php:227
+#: views/user-api-keys.php:234
 msgid "Store this key securely. It cannot be recovered after closing this dialog."
 msgstr ""
 
 #: views/security/api-keys-view.php:357
-#: views/user-api-keys.php:239
+#: views/user-api-keys.php:246
 msgid "Done"
 msgstr ""
 
@@ -5289,6 +5352,171 @@ msgstr ""
 msgid "Indicates which HTTP headers can be used during the actual request following a preflight."
 msgstr ""
 
+#: views/security/permissions-view.php:22
+msgid "Who can get a JWT"
+msgstr ""
+
+#: views/security/permissions-view.php:24
+msgid "Applies to /auth, /auth/refresh, two-factor verify and OAuth; registration still works, without a JWT. JWTs issued earlier keep working. To limit which endpoints a JWT can reach, use Protect Endpoints."
+msgstr ""
+
+#: views/security/permissions-view.php:28
+msgid "Who can use auto-login"
+msgstr ""
+
+#: views/security/permissions-view.php:30
+msgid "Refuses the WordPress session that /autologin starts from a JWT."
+msgstr ""
+
+#: views/security/permissions-view.php:33
+msgid "Whose password can be reset by API"
+msgstr ""
+
+#: views/security/permissions-view.php:35
+msgid "Checks the account being reset: sending a code answers like an unknown email, changing the password is refused."
+msgstr ""
+
+#: views/security/permissions-view.php:38
+msgid "Who can be deleted by API"
+msgstr ""
+
+#: views/security/permissions-view.php:40
+msgid "A refused user is never deleted by the delete user endpoint."
+msgstr ""
+
+#: views/security/permissions-view.php:43
+msgid "Who can create personal API keys"
+msgstr ""
+
+#: views/security/permissions-view.php:45
+msgid "Hides the create form on the My API Keys page and refuses new keys. Existing keys keep working."
+msgstr ""
+
+#: views/security/permissions-view.php:48
+msgid "Who can log in with OAuth"
+msgstr ""
+
+#: views/security/permissions-view.php:50
+msgid "Applies to the login button and the OAuth token endpoint. A new user whose role would be refused is not created."
+msgstr ""
+
+#: views/security/permissions-view.php:81
+msgid "Token lifetime per role"
+msgstr ""
+
+#. translators: 1: global JWT lifetime in minutes, 2: global refresh token lifetime in minutes
+#: views/security/permissions-view.php:85
+#, php-format
+msgid "Minutes. Roles without a row, or an empty field, use the global lifetime (JWT: %1$d, refresh token: %2$d). A user with several roles gets the shortest lifetime of its roles. The JWT lifetime applies only to JWTs with the exp claim (Authentication > JWT Payload Configuration)."
+msgstr ""
+
+#: views/security/permissions-view.php:103
+msgid "Enable lifetimes per role"
+msgstr ""
+
+#: views/security/permissions-view.php:106
+msgid "When off, every user gets the global lifetimes."
+msgstr ""
+
+#: views/security/permissions-view.php:121
+#: views/security/permissions-view.php:180
+msgid "Role to add"
+msgstr ""
+
+#: views/security/permissions-view.php:122
+#: views/security/permissions-view.php:181
+msgid "Search roles, or type a role name"
+msgstr ""
+
+#: views/security/permissions-view.php:126
+#: views/security/permissions-view.php:185
+msgid "Add role"
+msgstr ""
+
+#: views/security/permissions-view.php:145
+msgid "Allowed IPs per role"
+msgstr ""
+
+#: views/security/permissions-view.php:147
+msgid "Checked when getting a JWT and on auto-login, after the password. Same format as the other allowed IP fields: comma-separated, wildcards like 10.0.*.* allowed. Roles without a row have no limit. The client IP must be allowed by every role of the user that has a list; the global allowed IPs still apply."
+msgstr ""
+
+#: views/security/permissions-view.php:162
+msgid "Enable allowed IPs per role"
+msgstr ""
+
+#: views/security/permissions-view.php:165
+msgid "When off, the lists below are ignored."
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:22
+msgid "Deny selected roles"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:23
+msgid "Allow only selected roles"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:36
+msgid "Open Protect Endpoints"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:53
+msgid "Enable this rule"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:56
+msgid "When off, the settings below are ignored."
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:64
+msgid "Mode"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:77
+msgid "With no role selected, nobody is restricted, in both modes."
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:83
+#: views/security/protect-endpoints-view.php:185
+msgid "Roles"
+msgstr ""
+
+#. translators: %s: role name
+#: views/security/permissions/role-rule-card.php:88
+#: views/security/permissions/role-rule-card.php:102
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:111
+msgid "Search roles, or type a role name and press Enter"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:115
+msgid "Use the name of a role registered on this site. Names are matched exactly (case-sensitive)."
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:130
+msgid "Block users with no role"
+msgstr ""
+
+#: views/security/permissions/role-rule-card.php:133
+msgid "Users with \"No role for this site\" are always refused. On multisite this means no role on this site, even with roles on other sites."
+msgstr ""
+
+#: views/security/permissions/role-value-row.php:24
+msgid "Refresh"
+msgstr ""
+
+#: views/security/permissions/role-value-row.php:38
+msgid "Allowed IPs"
+msgstr ""
+
+#: views/security/permissions/role-value-row.php:40
+msgid "for example: 10.0.0.1, 192.168.*.*"
+msgstr ""
+
 #: views/security/protect-endpoints-view.php:23
 msgid "GET"
 msgstr ""
@@ -5380,10 +5608,6 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: views/security/protect-endpoints-view.php:185
-msgid "Roles"
-msgstr ""
-
 #: views/security/protect-endpoints-view.php:195
 msgid "+ Add Endpoint"
 msgstr ""
@@ -5430,6 +5654,10 @@ msgstr ""
 
 #: views/security/revoked-tokens-view.php:68
 msgid "Never"
+msgstr ""
+
+#: views/user-api-keys.php:56
+msgid "Your role is not allowed to create API keys. Your existing keys keep working."
 msgstr ""
 
 #: views/webhooks/config.php:27

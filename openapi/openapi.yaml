@@ -270,7 +270,7 @@ paths:
 
         A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`,
         or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be
-        listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only, never the
+        listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only. It never trusts the
         cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
 
         **Success behaviour**
@@ -993,8 +993,8 @@ paths:
           description: |
             Forbidden. One of:
             - Password reset is disabled in the plugin settings (`error_code` 56).
-            - The user's role may not change the password through this endpoint ("Whose
-              password can be reset by API" permission, `error_code` 136), with a code or a JWT.
+            - The user's role may not change the password through this endpoint with a code
+              or a JWT ("Whose password can be reset by API" permission, `error_code` 136).
               The password is not changed.
           content:
             application/json:
@@ -1068,7 +1068,7 @@ paths:
         plugin settings.
 
         **Credentials**
-        Supply one of `email`, `username` or `login` (username or email). When several are
+        Supply one of `email`, `username`, or `login` (username or email). When more than one is
         sent, `username` wins over `email`, and `email` wins over `login`. Plus one of:
         - `password` - plaintext password, verified with `wp_authenticate()`, so the
           `authenticate` / `wp_authenticate_user` filters of login protection plugins
@@ -1280,7 +1280,7 @@ paths:
       summary: Refresh an expired JWT
       description: |
         Exchanges a valid refresh token for a new JWT (and a new refresh token). The
-        original refresh token is single-use: when several requests send the same token
+        original refresh token is single-use: when two or more requests send the same token
         at once, only one of them gets a new JWT, the others answer "Invalid refresh token."
 
         **Requirements**
@@ -1424,7 +1424,7 @@ paths:
         When an expected audience is configured (plugin setting `authorization.aud`, or the
         `audience` of the JWT Rule the token matches), the JWT `aud` claim (a string or a list)
         must contain it. Otherwise this and every other JWT endpoint answers `401` with
-        `error_code` 130. JWTs from `/auth`, `/auth/refresh`, register and OAuth carry the
+        `error_code` 130. JWTs from `/auth`, `/auth/refresh`, register, and OAuth carry the
         plugin audience when it is set.
 
         **JWT delivery**
@@ -1435,7 +1435,7 @@ paths:
 
         A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`,
         or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be
-        listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only, never the
+        listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only. It never trusts the
         cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
 
         **Requirements**
@@ -2586,8 +2586,8 @@ paths:
         cannot be retrieved again. Store it securely immediately.
 
         **Permissions**
-        One or more of: `read`, `create`, `update`, `delete`. These map to the HTTP methods
-        the key may be used to authenticate: GET, POST, PUT/PATCH, and DELETE respectively.
+        One or more of: `read`, `create`, `update`, `delete`. These map to GET, POST, PUT/PATCH, and DELETE
+        respectively (the HTTP methods the key may be used to authenticate).
         Non-administrators can only grant permissions they have themselves:
         `read` needs `read`, `create` / `update` need `edit_posts`, `delete` needs `delete_posts`.
 

@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple JWT Login - JWT Authentication for REST API 4.3.2\n"
+"Project-Id-Version: Simple JWT Login - JWT Authentication for REST API 4.3.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/simple-jwt-login\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T05:37:10+00:00\n"
+"POT-Creation-Date: 2026-12-17T05:12:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: simple-jwt-login\n"
@@ -1000,43 +1000,43 @@ msgid "Unknown setting: %s"
 msgstr ""
 
 #. translators: 1: role slug, 2: settings path
-#: src/Modules/Abilities/SettingsPatcher.php:157
+#: src/Modules/Abilities/SettingsPatcher.php:171
 #, php-format
 msgid "AI agents cannot set the role \"%1$s\" on \"%2$s\": it has administrator capabilities. Set it from the plugin settings page."
 msgstr ""
 
 #. translators: 1: settings path, 2: list of keys
-#: src/Modules/Abilities/SettingsPatcher.php:269
+#: src/Modules/Abilities/SettingsPatcher.php:283
 #, php-format
 msgid "The lists under %1$s (%2$s) hold one entry per index and must have the same length."
 msgstr ""
 
 #. translators: %s = settings path of a list item, e.g. auth_codes.codes.0
-#: src/Modules/Abilities/SettingsPatcher.php:370
+#: src/Modules/Abilities/SettingsPatcher.php:384
 #, php-format
 msgid "The list item %s does not match. Read the settings again and retry."
 msgstr ""
 
 #. translators: %s = settings path, e.g. login.enabled
-#: src/Modules/Abilities/SettingsPatcher.php:457
+#: src/Modules/Abilities/SettingsPatcher.php:471
 #, php-format
 msgid "Invalid value for setting: %s"
 msgstr ""
 
 #. translators: %s = settings path of a list, e.g. auth_codes.codes
-#: src/Modules/Abilities/SettingsPatcher.php:471
+#: src/Modules/Abilities/SettingsPatcher.php:485
 #, php-format
 msgid "Invalid change for the list %s. Send a list of {index, match, set} or {index, match, remove: true} operations, each targeting a different item. New items need secrets, so add them from the plugin settings page."
 msgstr ""
 
 #. translators: 1: settings path, 2: name of the AI permission option
-#: src/Modules/Abilities/SettingsPatcher.php:489
+#: src/Modules/Abilities/SettingsPatcher.php:503
 #, php-format
 msgid "The setting \"%1$s\" can only be changed by AI agents when an administrator enables \"%2$s\" in Integrations > AI Abilities (MCP)."
 msgstr ""
 
 #. translators: %s = settings path, e.g. general.decryption_key
-#: src/Modules/Abilities/SettingsPatcher.php:510
+#: src/Modules/Abilities/SettingsPatcher.php:524
 #, php-format
 msgid "The setting \"%s\" cannot be changed through AI abilities. Change it from the plugin settings page."
 msgstr ""

@@ -6,7 +6,7 @@ Tags: jwt, rest api, headless, oauth, woocommerce
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 5.5
-Stable tag: 4.3.2
+Stable tag: 4.3.3
 License: GPLv3
 License URI: https://github.com/nicumicle/simple-jwt-login/blob/master/LICENSE
 
@@ -193,6 +193,9 @@ Every response includes an `error_code`. Look it up in the [error codes list](ht
 == Changelog ==
 
 A complete changelog is available on the [GitHub repository](https://github.com/nicumicle/simple-jwt-login/blob/master/Changelog.md).
+
+= 4.3.3 (17 December 2026) =
+- Security: AI Abilities: an AI agent with "Allow changing roles" could add `administrator` (or another role with administrator capabilities) to the comma-separated "Default User Roles" list (for example `subscriber,administrator`), so new users registered through the API became administrators. Every role in the list is now checked.
 
 = 4.3.2 (09 December 2026) =
 - New Security > Permissions page: per-role permissions, all off by default. Each rule card has its own switch, a mode (Deny selected roles / Allow only selected roles), the roles (picked from a searchable list of the site's roles; a role that does not exist is refused on save) and "Block users with no role". The lifetime and IP cards show a row only for the roles you add, so sites with hundreds of roles keep a short page. Refused requests get HTTP 403:

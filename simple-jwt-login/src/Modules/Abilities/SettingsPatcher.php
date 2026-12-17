@@ -140,16 +140,30 @@ class SettingsPatcher
     }
 
     /**
+     * A role setting can hold a comma-separated list (register.new_user_profile
+     * assigns every role in it), so each role is checked on its own.
+     *
+     * @param string $value
+     * @param string $path
+     * @throws Exception
+     */
+    private function assertNotPrivilegedRole($value, $path)
+    {
+        foreach (array_map('trim', explode(',', (string) $value)) as $role) {
+            $capabilities = (array) $this->wordPressData->getRoleCapabilities($role);
+            if ($this->policy->isPrivilegedRole($role, $capabilities)) {
+                $this->throwPrivilegedRole($role, $path);
+            }
+        }
+    }
+
+    /**
      * @param string $role
      * @param string $path
      * @throws Exception
      */
-    private function assertNotPrivilegedRole($role, $path)
+    private function throwPrivilegedRole($role, $path)
     {
-        $capabilities = (array) $this->wordPressData->getRoleCapabilities($role);
-        if (!$this->policy->isPrivilegedRole($role, $capabilities)) {
-            return;
-        }
 
         throw new Exception(
             esc_html(sprintf(

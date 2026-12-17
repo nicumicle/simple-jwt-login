@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 4.3.3 (17 December 2026)
+
+### Security
+- AI Abilities: an AI agent with "Allow changing roles" could add `administrator` (or another role with administrator capabilities) to the comma-separated "Default User Roles" list (for example `subscriber,administrator`), so new users registered through the API became administrators. Every role in the list is now checked.
+
 ## 4.3.2 (09 December 2026)
 
 ### New

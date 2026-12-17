@@ -239,6 +239,10 @@ class SettingsPatcherTest extends TestCase
             'auth code user manager role'    => ['auth_codes', $authCodeRole('user_manager')],
             'register administrator'         => ['register', ['new_user_profile' => 'administrator']],
             'register custom admin role'     => ['register', ['new_user_profile' => 'site_boss']],
+            'register admin in role list'    => ['register', ['new_user_profile' => 'subscriber,administrator']],
+            'register admin in spaced list'  => ['register', ['new_user_profile' => 'subscriber , Administrator ']],
+            'register custom admin in list'  => ['register', ['new_user_profile' => 'author,site_boss']],
+            'auth code admin in role list'   => ['auth_codes', $authCodeRole('subscriber,administrator')],
         ];
     }
 

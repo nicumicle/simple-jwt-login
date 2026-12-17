@@ -273,6 +273,9 @@ class SettingsAbilitiesTest extends AbilityTestCase
             'default role without permission' => [
                 'register', ['new_user_profile' => 'administrator'], ErrorCodes::ERR_ABILITY_PERMISSION_DENIED, null,
             ],
+            'administrator inside default role list' => [
+                'register', ['new_user_profile' => 'subscriber,administrator'], ErrorCodes::ERR_ABILITY_PERMISSION_DENIED, null,
+            ],
             'unknown key' => [
                 'login', ['made_up' => true], ErrorCodes::ERR_ABILITY_UNKNOWN_SETTING, null,
             ],
